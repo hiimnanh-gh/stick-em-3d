@@ -18,13 +18,46 @@ export interface SnapPoint {
 
 export type PartCategory = 'stick' | 'connector' | 'actuator' | 'sensor' | 'controller';
 
+export type KitId = 'SERK01-CK' | 'SERK01-EK' | 'SERK01-SK' | 'LEGACY';
+export type CalibrationStatus = 'measured' | 'provisional';
+
+export type PartGeometrySpec =
+  | { kind: 'stick'; diameterMm: number; lengthMm: number }
+  | { kind: 'connector'; armAnglesDeg: number[]; armLengthMm: number; outerDiameterMm: number;
+      style: 'tube' | 'wide_t' | 'clip_180' | 'capsule_360' }
+  | { kind: 'axle'; diameterMm: number; lengthMm: number }
+  | { kind: 'wheel'; diameterMm: number; thicknessMm: number; hubDiameterMm: number }
+  | { kind: 'wheel_insert'; flangeDiameterMm: number; shaftDiameterMm: number; lengthMm: number }
+  | { kind: 'cardboard_clip'; widthMm: number; heightMm: number; depthMm: number }
+  | { kind: 'controller_esp32' }
+  | { kind: 'servo_housing_red' }
+  | { kind: 'power_bank' }
+  | { kind: 'power_bank_holder' }
+  | { kind: 'legacy_box' };
+
+export interface LocalColliderBox {
+  center: Vec3;
+  dimensions: Vec3;
+  rotation?: EulerRot;
+}
+
 export interface PartDefinition {
   id: string;
   name: string;
   category: PartCategory;
   /** Full extent along each local axis, in millimetres. */
   dimensions: Vec3;
+  /** Local boxes inside the overall dimensions. Empty or omitted uses the whole box. */
+  colliders?: LocalColliderBox[];
   snapPoints: SnapPoint[];
+  kit?: KitId;
+  kitQuantity?: number | null;
+  kitQuantityNote?: string;
+  calibrationStatus?: CalibrationStatus;
+  measuredDimensions?: Vec3 | null;
+  legacyIds?: string[];
+  geometrySpec?: PartGeometrySpec;
+  notes?: string;
 }
 
 export type JsonValue = null | boolean | number | string | JsonValue[] | JsonObject;

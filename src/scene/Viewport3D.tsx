@@ -5,6 +5,7 @@ import { SceneLighting } from './SceneLighting';
 import { SceneEnvironment } from './SceneEnvironment';
 import { PlacedPartObject } from './PlacedPartObject';
 import { SnapGhostPreview } from './SnapGhostPreview';
+import { DragAxisGuide } from './DragAxisGuide';
 
 const POST_DRAG_MISS_GUARD_MS = 120;
 
@@ -18,6 +19,8 @@ export function Viewport3D() {
     selectedInstanceId,
     showSnapPoints,
     snapEnabled,
+    snapRadiusMm,
+    dragAxisMode,
     angleStepDeg,
     selectPart,
     setDragging,
@@ -64,6 +67,8 @@ export function Viewport3D() {
               selected={part.instanceId === selectedInstanceId}
               showSnapPoints={showSnapPoints}
               snapEnabled={snapEnabled}
+              snapRadiusMm={snapRadiusMm}
+              dragAxisMode={dragAxisMode}
               angleStepDeg={angleStepDeg}
               onSelect={selectPart}
               setDragging={setDragging}
@@ -76,6 +81,7 @@ export function Viewport3D() {
         })}
 
         <SnapGhostPreview />
+        <DragAxisGuide />
       </Canvas>
 
       <div className="pointer-events-none absolute top-3 left-3 rounded-md border border-slate-800/90 bg-slate-900/80 px-2.5 py-1 text-[11px] text-slate-400 backdrop-blur-sm">

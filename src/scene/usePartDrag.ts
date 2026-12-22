@@ -12,7 +12,9 @@ import {
   catalogById,
   type AngleStepDeg,
   type CommitTransformOptions,
+  type DragAxisMode,
   type DragPreviewState,
+  type SnapRadiusMm,
 } from '../store';
 import {
   DRAG_THRESHOLD_PX,
@@ -23,10 +25,16 @@ import {
   type DragMode,
 } from './dragPlane';
 
-const SNAP_RADIUS_MM = 15;
 const INVALID_SNAP_WARNING =
   'Không thể snap: vị trí bị va chạm — nhấn R/Tab để xoay tìm góc trống';
 const NO_VALID_ROLL_WARNING = 'Không tìm thấy góc roll trống cho khớp snap này';
+
+function resolveEffectiveDragAxis(baseMode: DragAxisMode, shiftKey: boolean): DragMode {
+  if (!shiftKey) {
+    return baseMode;
+  }
+  return baseMode === 'xz' ? 'y' : 'xz';
+}
 
 export interface DragVisualState {
   isSnapped: boolean;
@@ -47,7 +55,7 @@ interface DragSession {
   offsetZ: number;
   rollIndex: number;
   lastSnapResult: LiveDragSnapResult | null;
-  wasSnappedPreview: boolean;
+  hasActivePreview: boolean;
 }
 
 interface UsePartDragParams {
@@ -55,6 +63,8 @@ interface UsePartDragParams {
   parts: readonly PlacedPart[];
   joints: readonly JointConnection[];
   snapEnabled: boolean;
+  snapRadiusMm: SnapRadiusMm;
+  dragAxisMode: DragAxisMode;
   angleStepDeg: AngleStepDeg;
   groupRef: RefObject<THREE.Group | null>;
   onSelect: (instanceId: string) => void;
@@ -87,6 +97,8 @@ export function usePartDrag({
   parts,
   joints,
   snapEnabled,
+  snapRadiusMm,
+  dragAxisMode,
   angleStepDeg,
   groupRef,
   onSelect,
@@ -115,6 +127,8 @@ export function usePartDrag({
     parts,
     joints,
     snapEnabled,
+    snapRadiusMm,
+    dragAxisMode,
     angleStepDeg,
   });
 
@@ -124,9 +138,11 @@ export function usePartDrag({
       parts,
       joints,
       snapEnabled,
+      snapRadiusMm,
+      dragAxisMode,
       angleStepDeg,
     };
-  }, [part, parts, joints, snapEnabled, angleStepDeg]);
+  }, [part, parts, joints, snapEnabled, snapRadiusMm, dragAxisMode, angleStepDeg]);
 
   const setControlsEnabled = useCallback(
     (enabled: boolean) => {
@@ -199,7 +215,7 @@ export function usePartDrag({
         catalogById,
         {
           snapEnabled: latest.snapEnabled,
-          snapRadius: SNAP_RADIUS_MM,
+          snapRadius: latest.snapRadiusMm,
           rollStepDeg: latest.angleStepDeg,
           rollIndex: session.rollIndex,
         }
@@ -207,21 +223,25 @@ export function usePartDrag({
 
       session.lastSnapResult = result;
 
-      if (result.mode === 'snapped') {
-        session.wasSnappedPreview = true;
-        updateDragVisual(true, false);
+      const needsPreview = result.mode === 'snapped' || session.mode === 'y';
+      if (needsPreview) {
+        session.hasActivePreview = true;
         setDragPreview({
           instanceId: latest.part.instanceId,
           rawPosition: session.lastRawPosition,
           startRotation: session.startTransform.rotation,
+          activeDragAxis: session.mode,
           result,
           rollIndex: session.rollIndex,
         });
+      } else if (session.hasActivePreview) {
+        session.hasActivePreview = false;
+        setDragPreview(null);
+      }
+
+      if (result.mode === 'snapped') {
+        updateDragVisual(true, false);
       } else {
-        if (session.wasSnappedPreview) {
-          session.wasSnappedPreview = false;
-          setDragPreview(null);
-        }
         updateDragVisual(false, result.hasOverlap);
       }
     },
@@ -354,10 +374,13 @@ export function usePartDrag({
       event.stopPropagation();
       onSelect(part.instanceId);
 
-      // Lock OrbitControls synchronously so it cannot start orbiting before the 4px threshold.
+      // Lock OrbitControls synchronously so it cannot start orbiting or Shift-panning before 4px.
       setControlsEnabled(false);
 
-      const initialMode: DragMode = event.nativeEvent.shiftKey ? 'y' : 'xz';
+      const initialMode = resolveEffectiveDragAxis(
+        latestRef.current.dragAxisMode,
+        event.nativeEvent.shiftKey
+      );
       const startPos: Vec3 = {
         x: part.position.x,
         y: part.position.y,
@@ -381,7 +404,7 @@ export function usePartDrag({
         offsetZ: 0,
         rollIndex: 0,
         lastSnapResult: null,
-        wasSnappedPreview: false,
+        hasActivePreview: false,
       };
 
       anchorDragOffset(session, initialMode, session.startClientX, session.startClientY);
@@ -406,7 +429,10 @@ export function usePartDrag({
           gl.domElement.style.cursor = 'grabbing';
         }
 
-        const nextMode: DragMode = moveEvent.shiftKey ? 'y' : 'xz';
+        const nextMode = resolveEffectiveDragAxis(
+          latestRef.current.dragAxisMode,
+          moveEvent.shiftKey
+        );
         if (nextMode !== active.mode) {
           anchorDragOffset(active, nextMode, moveEvent.clientX, moveEvent.clientY);
           active.mode = nextMode;

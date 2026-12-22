@@ -1,8 +1,8 @@
-import { ANGLE_STEP_OPTIONS, useAssemblyStore } from '../../store';
+import { ANGLE_STEP_OPTIONS, SNAP_RADIUS_OPTIONS, useAssemblyStore } from '../../store';
 
 /**
- * BottomDock: status bar with Snap toggle, Snap Points toggle, rotation step selector,
- * live drag/roll hints, status toast, and part/joint counters.
+ * BottomDock: status bar with drag axis selector (XZ/Y), Snap toggle + radius (15mm/25mm),
+ * Snap Points toggle, rotation step selector, live hints, status toast, and part/joint counters.
  */
 export function BottomDock() {
   const {
@@ -10,10 +10,14 @@ export function BottomDock() {
     joints,
     showSnapPoints,
     snapEnabled,
+    snapRadiusMm,
+    dragAxisMode,
     angleStepDeg,
     statusMessage,
     toggleSnapPoints,
     toggleSnapEnabled,
+    setSnapRadiusMm,
+    setDragAxisMode,
     setAngleStepDeg,
     setStatusMessage,
   } = useAssemblyStore();
@@ -39,7 +43,44 @@ export function BottomDock() {
       )}
 
       <footer className="h-10 shrink-0 border-t border-slate-800 bg-slate-900/95 px-4 flex items-center justify-between gap-3 text-xs text-slate-400">
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
+          {/* Drag Axis Mode: XZ | Y */}
+          <div
+            className="flex items-center gap-1.5 shrink-0"
+            title="Chuyển trục kéo XZ / Y (Phím V hoặc giữ Shift khi kéo)"
+          >
+            <span className="text-[11px] text-slate-500">Kéo:</span>
+            <div className="inline-flex rounded border border-slate-700/90 bg-slate-950/60 p-0.5">
+              <button
+                type="button"
+                onClick={() => setDragAxisMode('xz')}
+                title="Kéo ngang mặt phẳng XZ (Phím V để đảo · giữ Shift để nâng/hạ Y)"
+                className={`px-1.5 py-0.5 rounded text-[10px] font-mono transition-colors cursor-pointer ${
+                  dragAxisMode === 'xz'
+                    ? 'bg-indigo-500/30 text-indigo-200 font-semibold'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                XZ
+              </button>
+              <button
+                type="button"
+                onClick={() => setDragAxisMode('y')}
+                title="Kéo dọc trục Y (Phím V để đảo · giữ Shift để kéo XZ)"
+                className={`px-1.5 py-0.5 rounded text-[10px] font-mono transition-colors cursor-pointer ${
+                  dragAxisMode === 'y'
+                    ? 'bg-emerald-500/30 text-emerald-200 font-semibold ring-1 ring-emerald-400/50'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                Y
+              </button>
+            </div>
+          </div>
+
+          <span className="text-slate-700">|</span>
+
+          {/* Snap ON/OFF + Snap Radius 15mm | 25mm */}
           <button
             type="button"
             onClick={toggleSnapEnabled}
@@ -57,6 +98,37 @@ export function BottomDock() {
             Snap: {snapEnabled ? 'ON' : 'OFF'}
           </button>
 
+          <div
+            className={`flex items-center gap-1 shrink-0 transition-opacity ${
+              snapEnabled ? 'opacity-100' : 'opacity-50'
+            }`}
+            title="Bán kính hút nam châm Snap (mm)"
+          >
+            <span className="text-[11px] text-slate-500">R:</span>
+            <div className="inline-flex rounded border border-slate-700/90 bg-slate-950/60 p-0.5">
+              {SNAP_RADIUS_OPTIONS.map((radius) => {
+                const active = snapRadiusMm === radius;
+                return (
+                  <button
+                    key={radius}
+                    type="button"
+                    onClick={() => setSnapRadiusMm(radius)}
+                    className={`px-1.5 py-0.5 rounded text-[10px] font-mono transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-emerald-500/25 text-emerald-200 font-semibold'
+                        : 'text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    {radius}mm
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <span className="text-slate-700">|</span>
+
+          {/* Snap Points visibility */}
           <button
             type="button"
             onClick={toggleSnapPoints}
@@ -75,7 +147,7 @@ export function BottomDock() {
           </button>
 
           {showSnapPoints && (
-            <div className="hidden xl:flex items-center gap-2 text-[10px] text-slate-500 shrink-0">
+            <div className="hidden 2xl:flex items-center gap-2 text-[10px] text-slate-500 shrink-0">
               <span className="inline-flex items-center gap-1">
                 <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
                 male
@@ -93,6 +165,7 @@ export function BottomDock() {
 
           <span className="text-slate-700">|</span>
 
+          {/* Rotation step */}
           <div className="flex items-center gap-1.5 shrink-0">
             <span className="text-[11px] text-slate-500">Bước xoay:</span>
             <div className="inline-flex rounded border border-slate-700/90 bg-slate-950/60 p-0.5">
@@ -118,12 +191,10 @@ export function BottomDock() {
         </div>
 
         <div className="flex items-center gap-2.5 text-[11px] text-slate-500 shrink-0">
-          <span className="hidden md:inline text-slate-400">
-            R/Shift+R: Roll khi snap · Tab: Góc trống
+          <span className="hidden xl:inline text-slate-400">
+            V: Đổi XZ/Y · R/Shift+R: Roll · Tab: Góc trống
           </span>
-          <span className="hidden 2xl:inline text-slate-700">|</span>
-          <span className="hidden 2xl:inline text-slate-400">Shift + drag: Nâng/hạ Y</span>
-          <span className="hidden md:inline text-slate-700">|</span>
+          <span className="hidden xl:inline text-slate-700">|</span>
           <span className="text-slate-300 font-medium">Parts: {parts.length}</span>
           <span className="text-slate-300 font-medium">Joints: {joints.length}</span>
         </div>

@@ -7,7 +7,13 @@ import type {
   PlacedPart,
   Vec3,
 } from '../core/schema/types';
-import type { AngleStepDeg, CommitTransformOptions, DragPreviewState } from '../store';
+import type {
+  AngleStepDeg,
+  CommitTransformOptions,
+  DragAxisMode,
+  DragPreviewState,
+  SnapRadiusMm,
+} from '../store';
 import { PartMesh } from './PartMesh';
 import { SnapMarkers } from './SnapMarkers';
 import { usePartDrag } from './usePartDrag';
@@ -20,6 +26,8 @@ interface PlacedPartObjectProps {
   selected: boolean;
   showSnapPoints: boolean;
   snapEnabled: boolean;
+  snapRadiusMm: SnapRadiusMm;
+  dragAxisMode: DragAxisMode;
   angleStepDeg: AngleStepDeg;
   onSelect: (instanceId: string) => void;
   setDragging: (dragging: boolean) => void;
@@ -46,6 +54,8 @@ export function PlacedPartObject({
   selected,
   showSnapPoints,
   snapEnabled,
+  snapRadiusMm,
+  dragAxisMode,
   angleStepDeg,
   onSelect,
   setDragging,
@@ -79,6 +89,8 @@ export function PlacedPartObject({
     parts,
     joints,
     snapEnabled,
+    snapRadiusMm,
+    dragAxisMode,
     angleStepDeg,
     groupRef,
     onSelect,

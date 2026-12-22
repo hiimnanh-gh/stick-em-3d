@@ -2,7 +2,7 @@ import type { JointConnection, PartDefinition, PlacedPart, SnapPoint, Vec3 } fro
 import {
   add, cross, distance, dot, eulerFromQuaternion, length, multiplyQuaternions,
   normalize, quaternionFromAxisAngle, quaternionFromEuler, quaternionFromUnitVectors,
-  rotateVector, scale, sub,
+  rotateVector, scale, sub, type Quaternion,
 } from './math3d';
 
 type SocketType = SnapPoint['socketType'];
@@ -105,20 +105,60 @@ export function computeSnappedTransform(
   };
 }
 
-function orientedBox(part: PlacedPart, definition: PartDefinition) {
-  const rotation = quaternionFromEuler(part.rotation);
+function makeBox(center: Vec3, dimensions: Vec3, rotation: Quaternion) {
   const axes = [
     rotateVector({ x: 1, y: 0, z: 0 }, rotation),
     rotateVector({ x: 0, y: 1, z: 0 }, rotation),
     rotateVector({ x: 0, y: 0, z: 1 }, rotation),
   ];
-  const half = scale(definition.dimensions, 0.5);
+  const half = scale(dimensions, 0.5);
   function projectedRadius(axis: Vec3) {
     return half.x * Math.abs(dot(axes[0], axis))
       + half.y * Math.abs(dot(axes[1], axis))
       + half.z * Math.abs(dot(axes[2], axis));
   }
-  return { axes, projectedRadius };
+  return { center, rotation, axes, projectedRadius };
+}
+
+type OrientedBox = ReturnType<typeof makeBox>;
+
+function getOuterBox(part: PlacedPart, definition: PartDefinition) {
+  return makeBox(part.position, definition.dimensions, quaternionFromEuler(part.rotation));
+}
+
+function getWorldOrientedBoxes(
+  part: PlacedPart,
+  definition: PartDefinition,
+  outer = getOuterBox(part, definition),
+): OrientedBox[] {
+  if (!definition.colliders?.length) return [outer];
+  return definition.colliders.map(box => {
+    const center = add(part.position, rotateVector(box.center, outer.rotation));
+    const rotation = box.rotation
+      ? multiplyQuaternions(outer.rotation, quaternionFromEuler(box.rotation))
+      : outer.rotation;
+    return makeBox(center, box.dimensions, rotation);
+  });
+}
+
+function boxesOverlap(a: OrientedBox, b: OrientedBox, tolerance: number): boolean {
+  const delta = sub(b.center, a.center);
+  function separated(axis: Vec3) {
+    const magnitude = length(axis);
+    if (magnitude < 1e-12) return false;
+    const unit = scale(axis, 1 / magnitude);
+    const radiusSum = a.projectedRadius(unit) + b.projectedRadius(unit);
+    return radiusSum - Math.abs(dot(delta, unit)) <= tolerance;
+  }
+
+  // SAT: test the six face normals before computing the nine edge cross products.
+  if (a.axes.some(separated) || b.axes.some(separated)) return false;
+  for (const axisA of a.axes) {
+    for (const axisB of b.axes) {
+      if (separated(cross(axisA, axisB))) return false;
+    }
+  }
+  return true;
 }
 
 export function hasBasicOverlap(
@@ -128,27 +168,20 @@ export function hasBasicOverlap(
   catalogMap: CatalogMap,
   toleranceMm = 0.01,
 ): boolean {
-  const candidate = orientedBox(candidatePart, candidateDef);
+  const candidate = getOuterBox(candidatePart, candidateDef);
+  let candidateBoxes: OrientedBox[] | undefined;
   const tolerance = Math.max(0, toleranceMm) + 1e-9;
   return existingParts.some((part) => {
     if (part.instanceId === candidatePart.instanceId) return false;
     const definition = catalogMap.get(part.partId);
     if (!definition) return false;
 
-    const other = orientedBox(part, definition);
-    const delta = sub(part.position, candidatePart.position);
-    // Separating axis theorem: six face normals and nine edge-pair cross products.
-    const axes = [
-      ...candidate.axes,
-      ...other.axes,
-      ...candidate.axes.flatMap((a) => other.axes.map((b) => cross(a, b))),
-    ];
-    return axes.every((axis) => {
-      const magnitude = length(axis);
-      if (magnitude < 1e-12) return true;
-      const unit = scale(axis, 1 / magnitude);
-      const radiusSum = candidate.projectedRadius(unit) + other.projectedRadius(unit);
-      return radiusSum - Math.abs(dot(delta, unit)) > tolerance;
-    });
+    const other = getOuterBox(part, definition);
+    if (!boxesOverlap(candidate, other, tolerance)) return false;
+    if (!candidateDef.colliders?.length && !definition.colliders?.length) return true;
+
+    candidateBoxes ??= getWorldOrientedBoxes(candidatePart, candidateDef, candidate);
+    const otherBoxes = getWorldOrientedBoxes(part, definition, other);
+    return candidateBoxes.some(a => otherBoxes.some(b => boxesOverlap(a, b, tolerance)));
   });
 }

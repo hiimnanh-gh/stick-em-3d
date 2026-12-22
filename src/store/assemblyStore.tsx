@@ -8,7 +8,11 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { sampleCatalog } from '../core/schema/sampleCatalog';
+import {
+  buildFullCatalogMap,
+  serk01ActiveCatalog,
+  serk01LegacyAliasMap,
+} from '../core/catalog/serk01Catalog';
 import type {
   AssemblyDocument,
   EulerRot,
@@ -39,6 +43,8 @@ import { deserializeAssembly, serializeAssembly } from '../core/state/persistenc
 
 export type AngleStepDeg = 15 | 45 | 90;
 export type Axis = 'x' | 'y' | 'z';
+export type DragAxisMode = 'xz' | 'y';
+export type SnapRadiusMm = 15 | 25;
 
 export interface CommitTransformOptions {
   detachExistingJoints?: boolean;
@@ -49,6 +55,7 @@ export interface DragPreviewState {
   instanceId: string;
   rawPosition: Vec3;
   startRotation: EulerRot;
+  activeDragAxis: DragAxisMode;
   result: LiveDragSnapResult;
   rollIndex: number;
 }
@@ -56,10 +63,11 @@ export interface DragPreviewState {
 export type ImportAssemblyResult = { ok: true } | { ok: false; errors: string[] };
 
 export const ANGLE_STEP_OPTIONS: readonly AngleStepDeg[] = [15, 45, 90];
+export const SNAP_RADIUS_OPTIONS: readonly SnapRadiusMm[] = [15, 25];
 
-export const catalogById: ReadonlyMap<string, PartDefinition> = new Map(
-  sampleCatalog.map((def) => [def.id, def])
-);
+export const activeCatalog: readonly PartDefinition[] = serk01ActiveCatalog;
+
+export const catalogById: ReadonlyMap<string, PartDefinition> = buildFullCatalogMap(true);
 
 export function getPartDefinition(partId: string): PartDefinition | undefined {
   return catalogById.get(partId);
@@ -97,6 +105,8 @@ export interface AssemblyState {
   selectedInstanceId: string | null;
   showSnapPoints: boolean;
   snapEnabled: boolean;
+  snapRadiusMm: SnapRadiusMm;
+  dragAxisMode: DragAxisMode;
   angleStepDeg: AngleStepDeg;
   isDragging: boolean;
   statusMessage: string | null;
@@ -109,6 +119,9 @@ type AssemblyAction =
   | { type: 'REMOVE_PART'; instanceId: string }
   | { type: 'TOGGLE_SNAP_POINTS' }
   | { type: 'TOGGLE_SNAP_ENABLED' }
+  | { type: 'SET_SNAP_RADIUS_MM'; radius: SnapRadiusMm }
+  | { type: 'SET_DRAG_AXIS_MODE'; mode: DragAxisMode }
+  | { type: 'TOGGLE_DRAG_AXIS_MODE' }
   | { type: 'SET_ANGLE_STEP_DEG'; step: AngleStepDeg }
   | { type: 'SET_DRAGGING'; dragging: boolean }
   | { type: 'SET_STATUS_MESSAGE'; message: string | null }
@@ -138,6 +151,8 @@ const initialState: AssemblyState = {
   selectedInstanceId: null,
   showSnapPoints: true,
   snapEnabled: true,
+  snapRadiusMm: 25,
+  dragAxisMode: 'xz',
   angleStepDeg: 45,
   isDragging: false,
   statusMessage: null,
@@ -286,6 +301,33 @@ function assemblyReducer(state: AssemblyState, action: AssemblyAction): Assembly
       return {
         ...state,
         snapEnabled: !state.snapEnabled,
+      };
+    }
+
+    case 'SET_SNAP_RADIUS_MM': {
+      if (state.snapRadiusMm === action.radius) {
+        return state;
+      }
+      return {
+        ...state,
+        snapRadiusMm: action.radius,
+      };
+    }
+
+    case 'SET_DRAG_AXIS_MODE': {
+      if (state.dragAxisMode === action.mode) {
+        return state;
+      }
+      return {
+        ...state,
+        dragAxisMode: action.mode,
+      };
+    }
+
+    case 'TOGGLE_DRAG_AXIS_MODE': {
+      return {
+        ...state,
+        dragAxisMode: state.dragAxisMode === 'xz' ? 'y' : 'xz',
       };
     }
 
@@ -459,6 +501,8 @@ export interface AssemblyContextValue {
   selectedPart: PlacedPart | null;
   showSnapPoints: boolean;
   snapEnabled: boolean;
+  snapRadiusMm: SnapRadiusMm;
+  dragAxisMode: DragAxisMode;
   angleStepDeg: AngleStepDeg;
   isDragging: boolean;
   statusMessage: string | null;
@@ -469,6 +513,9 @@ export interface AssemblyContextValue {
   removePart: (instanceId: string) => void;
   toggleSnapPoints: () => void;
   toggleSnapEnabled: () => void;
+  setSnapRadiusMm: (radius: SnapRadiusMm) => void;
+  setDragAxisMode: (mode: DragAxisMode) => void;
+  toggleDragAxisMode: () => void;
   setAngleStepDeg: (step: AngleStepDeg) => void;
   setDragging: (dragging: boolean) => void;
   setStatusMessage: (message: string | null) => void;
@@ -526,6 +573,18 @@ export function AssemblyProvider({ children }: { children: ReactNode }) {
     dispatch({ type: 'TOGGLE_SNAP_ENABLED' });
   }, []);
 
+  const setSnapRadiusMm = useCallback((radius: SnapRadiusMm) => {
+    dispatch({ type: 'SET_SNAP_RADIUS_MM', radius });
+  }, []);
+
+  const setDragAxisMode = useCallback((mode: DragAxisMode) => {
+    dispatch({ type: 'SET_DRAG_AXIS_MODE', mode });
+  }, []);
+
+  const toggleDragAxisMode = useCallback(() => {
+    dispatch({ type: 'TOGGLE_DRAG_AXIS_MODE' });
+  }, []);
+
   const setAngleStepDeg = useCallback((step: AngleStepDeg) => {
     dispatch({ type: 'SET_ANGLE_STEP_DEG', step });
   }, []);
@@ -576,7 +635,7 @@ export function AssemblyProvider({ children }: { children: ReactNode }) {
   }, [present]);
 
   const importAssemblyJson = useCallback((jsonText: string): ImportAssemblyResult => {
-    const result = deserializeAssembly(jsonText, catalogById);
+    const result = deserializeAssembly(jsonText, catalogById, serk01LegacyAliasMap);
     if (!result.ok) {
       return { ok: false, errors: result.errors };
     }
@@ -600,6 +659,8 @@ export function AssemblyProvider({ children }: { children: ReactNode }) {
       selectedPart,
       showSnapPoints: state.showSnapPoints,
       snapEnabled: state.snapEnabled,
+      snapRadiusMm: state.snapRadiusMm,
+      dragAxisMode: state.dragAxisMode,
       angleStepDeg: state.angleStepDeg,
       isDragging: state.isDragging,
       statusMessage: state.statusMessage,
@@ -610,6 +671,9 @@ export function AssemblyProvider({ children }: { children: ReactNode }) {
       removePart,
       toggleSnapPoints,
       toggleSnapEnabled,
+      setSnapRadiusMm,
+      setDragAxisMode,
+      toggleDragAxisMode,
       setAngleStepDeg,
       setDragging,
       setStatusMessage,
@@ -629,6 +693,8 @@ export function AssemblyProvider({ children }: { children: ReactNode }) {
       selectedPart,
       state.showSnapPoints,
       state.snapEnabled,
+      state.snapRadiusMm,
+      state.dragAxisMode,
       state.angleStepDeg,
       state.isDragging,
       state.statusMessage,
@@ -639,6 +705,9 @@ export function AssemblyProvider({ children }: { children: ReactNode }) {
       removePart,
       toggleSnapPoints,
       toggleSnapEnabled,
+      setSnapRadiusMm,
+      setDragAxisMode,
+      toggleDragAxisMode,
       setAngleStepDeg,
       setDragging,
       setStatusMessage,

@@ -13,6 +13,7 @@ function isEditableTarget(target: EventTarget | null): boolean {
  * Global keyboard shortcuts for viewport assembly manipulation:
  * - Ctrl+Z / Cmd+Z: Undo
  * - Ctrl+Y / Ctrl+Shift+Z / Cmd+Shift+Z: Redo
+ * - V: toggle drag axis mode (XZ <-> Y)
  * - Q / E: rotate selected part around Y by -step / +step
  * - Delete / Backspace: remove selected part
  * - Escape: deselect part
@@ -28,6 +29,7 @@ export function useGlobalShortcuts() {
     rotatePartByStep,
     removePart,
     selectPart,
+    toggleDragAxisMode,
     undo,
     redo,
   } = useAssemblyStore();
@@ -62,7 +64,17 @@ export function useGlobalShortcuts() {
         return;
       }
 
-      if (event.altKey || !selectedInstanceId) {
+      if (event.altKey) {
+        return;
+      }
+
+      if (event.key === 'v' || event.key === 'V') {
+        event.preventDefault();
+        toggleDragAxisMode();
+        return;
+      }
+
+      if (!selectedInstanceId) {
         return;
       }
 
@@ -103,6 +115,7 @@ export function useGlobalShortcuts() {
     rotatePartByStep,
     removePart,
     selectPart,
+    toggleDragAxisMode,
     undo,
     redo,
   ]);

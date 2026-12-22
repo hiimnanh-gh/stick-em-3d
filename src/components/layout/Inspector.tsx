@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import type { SnapPoint } from '../../core/schema/types';
+import type { KitId, SnapPoint } from '../../core/schema/types';
 import {
   degToRad,
   getPartDefinition,
@@ -15,6 +15,13 @@ const SOCKET_BADGE_STYLES: Record<SnapPoint['socketType'], string> = {
   universal: 'bg-purple-500/15 text-purple-300 border-purple-500/40',
 };
 
+const KIT_BADGE_STYLES: Record<KitId, string> = {
+  'SERK01-CK': 'bg-indigo-500/15 text-indigo-300 border-indigo-500/40',
+  'SERK01-EK': 'bg-rose-500/15 text-rose-300 border-rose-500/40',
+  'SERK01-SK': 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40',
+  LEGACY: 'bg-slate-800 text-slate-400 border-slate-700',
+};
+
 const AXES: readonly { key: Axis; label: string; colorClass: string }[] = [
   { key: 'x', label: 'X', colorClass: 'text-rose-400' },
   { key: 'y', label: 'Y', colorClass: 'text-emerald-400' },
@@ -24,6 +31,11 @@ const AXES: readonly { key: Axis; label: string; colorClass: string }[] = [
 function formatNumber(value: number): string {
   const rounded = Math.abs(value) < 1e-6 ? 0 : value;
   return rounded.toFixed(1);
+}
+
+function formatCompact(value: number): string {
+  const rounded = Math.abs(value) < 1e-6 ? 0 : Number(value.toFixed(1));
+  return String(rounded);
 }
 
 interface NumericAxisInputProps {
@@ -99,8 +111,8 @@ function NumericAxisInput({
 }
 
 /**
- * Inspector: right sidebar displaying selected part metadata, editable transform controls,
- * connected joints, snap points, and delete action.
+ * Inspector: right sidebar displaying selected part metadata, kit & calibration status,
+ * editable transform controls, connected joints, snap points, and delete action.
  */
 export function Inspector() {
   const {
@@ -170,16 +182,27 @@ export function Inspector() {
     });
   };
 
+  const kitId: KitId = definition?.kit ?? 'LEGACY';
+  const isMeasured =
+    definition?.calibrationStatus === 'measured' && definition.measuredDimensions !== null;
+
   return (
     <aside className="w-72 shrink-0 border-l border-slate-800 bg-slate-900/60 flex flex-col overflow-hidden">
-      <div className="h-10 px-3 border-b border-slate-800 flex items-center justify-between shrink-0">
+      <div className="h-10 px-3 border-b border-slate-800 flex items-center justify-between gap-2 shrink-0">
         <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">
           Inspector
         </span>
         {definition && (
-          <span className="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700">
-            {definition.category}
-          </span>
+          <div className="flex items-center gap-1 min-w-0">
+            <span
+              className={`text-[10px] font-mono px-1.5 py-0.5 rounded border shrink-0 ${KIT_BADGE_STYLES[kitId]}`}
+            >
+              {kitId}
+            </span>
+            <span className="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700 truncate">
+              {definition.category}
+            </span>
+          </div>
         )}
       </div>
 
@@ -190,7 +213,7 @@ export function Inspector() {
           </div>
         ) : (
           <>
-            {/* Identity & Dimensions */}
+            {/* Identity, Dimensions, Calibration Status & Notes */}
             <div className="rounded-md border border-slate-800 bg-slate-900/80 p-3 space-y-2">
               <div>
                 <div className="text-sm font-semibold text-slate-100">{definition.name}</div>
@@ -199,13 +222,44 @@ export function Inspector() {
                 </div>
               </div>
 
-              <div className="pt-1 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
-                <span className="text-slate-400">Dimensions</span>
-                <span className="font-mono text-slate-200">
-                  {definition.dimensions.x} × {definition.dimensions.y} × {definition.dimensions.z}{' '}
-                  mm
-                </span>
+              <div className="pt-1.5 border-t border-slate-800/80 space-y-1.5">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="text-slate-400">Dimensions</span>
+                  <span className="font-mono text-slate-200">
+                    {formatCompact(definition.dimensions.x)} ×{' '}
+                    {formatCompact(definition.dimensions.y)} ×{' '}
+                    {formatCompact(definition.dimensions.z)} mm
+                  </span>
+                </div>
+
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between gap-2 text-[11px]">
+                    <span className="text-slate-400">Hiệu chuẩn</span>
+                    {isMeasured ? (
+                      <span className="rounded border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300">
+                        Đã đo thước kẹp
+                      </span>
+                    ) : (
+                      <span className="rounded border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-300">
+                        Chờ đo (Provisional)
+                      </span>
+                    )}
+                  </div>
+                  {!isMeasured && (
+                    <div className="text-[10px] text-slate-500">
+                      Thông số dựng tạm trong{' '}
+                      <span className="font-mono text-slate-400">serk01Calibration.ts</span>
+                    </div>
+                  )}
+                </div>
               </div>
+
+              {definition.notes && (
+                <div className="rounded border border-slate-700/80 bg-slate-950/60 px-2 py-1.5 text-[10px] leading-relaxed text-slate-300">
+                  <span className="font-semibold text-slate-400 mr-1">Ghi chú:</span>
+                  {definition.notes}
+                </div>
+              )}
             </div>
 
             {/* Position (mm) */}
@@ -353,11 +407,14 @@ export function Inspector() {
                     </div>
                     <div className="text-[10px] font-mono text-slate-500 flex items-center justify-between">
                       <span>
-                        pos ({snap.localPosition.x}, {snap.localPosition.y}, {snap.localPosition.z})
+                        pos ({formatCompact(snap.localPosition.x)},{' '}
+                        {formatCompact(snap.localPosition.y)},{' '}
+                        {formatCompact(snap.localPosition.z)})
                       </span>
                       <span>
-                        dir ({snap.localDirection.x}, {snap.localDirection.y},{' '}
-                        {snap.localDirection.z})
+                        dir ({formatCompact(snap.localDirection.x)},{' '}
+                        {formatCompact(snap.localDirection.y)},{' '}
+                        {formatCompact(snap.localDirection.z)})
                       </span>
                     </div>
                   </div>

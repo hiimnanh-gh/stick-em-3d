@@ -20,12 +20,22 @@ export type DeserializeResult =
 export function deserializeAssembly(
   jsonText: string,
   catalogMap: ReadonlyMap<string, PartDefinition>,
+  legacyAliases?: ReadonlyMap<string, string>,
 ): DeserializeResult {
   let document: unknown;
   try {
     document = JSON.parse(jsonText);
   } catch (error) {
     return { ok: false, errors: ['Invalid JSON syntax: ' + String(error)] };
+  }
+  // Rewrite only part IDs on the freshly parsed document, before reference validation.
+  if (legacyAliases && document && typeof document === 'object' &&
+      'parts' in document && Array.isArray(document.parts)) {
+    for (const part of document.parts) {
+      if (part && typeof part === 'object' && typeof part.partId === 'string') {
+        part.partId = legacyAliases.get(part.partId) ?? part.partId;
+      }
+    }
   }
   if (!validateAssembly(document, [...catalogMap.values()])) {
     return { ok: false, errors: ['Invalid assembly structure, part ID, or joint reference.'] };

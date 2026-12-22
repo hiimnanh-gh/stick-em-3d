@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { buildFullCatalogMap } from '../catalog/serk01Catalog';
 import { sampleCatalog } from '../schema/sampleCatalog';
 import type { JointConnection, PartDefinition, PlacedPart } from '../schema/types';
 import {
-  distance, dot, eulerFromQuaternion, normalize, quaternionFromEuler,
-  quaternionFromUnitVectors, rotateVector,
+  add, distance, dot, eulerFromQuaternion, normalize, quaternionFromEuler,
+  quaternionFromUnitVectors, rotateVector, scale, sub,
 } from './math3d';
 import {
   computeSnappedTransform, findBestSnapCandidate, getWorldSnapPoints,
@@ -170,6 +171,63 @@ describe('Snapped transforms', () => {
 });
 
 describe('Oriented box overlap', () => {
+  it('places every SERK01 tube socket at the centre of its collider end face', () => {
+    for (const definition of buildFullCatalogMap(false).values()) {
+      if (definition.geometrySpec?.kind !== 'connector') continue;
+      const sockets = definition.snapPoints.filter(s => s.socketType === 'female');
+      for (const socket of sockets) {
+        const matchesFace = definition.colliders?.some(box => {
+          const axis = rotateVector({ x: 1, y: 0, z: 0 }, quaternionFromEuler(box.rotation ?? origin));
+          const face = add(box.center, scale(axis, box.dimensions.x / 2));
+          return distance(axis, socket.localDirection) < 1e-9 && distance(face, socket.localPosition) < 1e-9;
+        });
+        expect(matchesFace, definition.id + '.' + socket.id).toBe(true);
+      }
+    }
+  });
+
+  it.each([60, 120])('detects penetration through the tilted conn_%i arm in either order', angle => {
+    const hardware = buildFullCatalogMap(false);
+    const elbow = hardware.get('conn_' + angle)!;
+    const rod = hardware.get('stick_quarter')!;
+    const fixed = place('elbow', elbow, { x: 12, y: -9, z: 23 }, { x: 0.7, y: -0.4, z: 1.2 });
+    const socket = getWorldSnapPoints(fixed, elbow).find(s => s.snapId === 'socket_' + angle)!;
+    const end = rod.snapPoints.find(s => s.id === 'left_end')!;
+    const flush = computeSnappedTransform(end, socket);
+
+    for (const [depth, expected] of [[0, false], [0.005, false], [0.02, true], [7, true]] as const) {
+      const position = sub(flush.position, scale(socket.direction, depth));
+      const probe = place('probe', rod, position, flush.rotation);
+      expect(hasBasicOverlap(probe, rod, [fixed], hardware, 0.01)).toBe(expected);
+      expect(hasBasicOverlap(fixed, elbow, [probe], hardware, 0.01)).toBe(expected);
+    }
+  });
+
+  it('keeps the back of the conn_60 hub solid beyond the roots of both arms', () => {
+    const hardware = buildFullCatalogMap(false);
+    const elbow = hardware.get('conn_60')!;
+    const peg = hardware.get('stick_peg')!;
+    const fixed = place('elbow', elbow);
+    const spec = elbow.geometrySpec;
+    if (spec?.kind !== 'connector') throw new Error('Expected connector geometry');
+    const socket = getWorldSnapPoints(fixed, elbow).find(s => s.snapId === 'x_socket')!;
+    const hub = sub(socket.position, scale(socket.direction, spec.armLengthMm));
+    // Approach from -X. Stop 0.25 mm inside the hub, short of either arm.
+    const offset = peg.dimensions.x / 2 + spec.outerDiameterMm / 2 - 0.25;
+    const probe = place('probe', peg, sub(hub, scale(socket.direction, offset)));
+    expect(hasBasicOverlap(probe, peg, [fixed], hardware)).toBe(true);
+  });
+
+  it('distinguishes the open corner from solid material between two compound connectors', () => {
+    const hardware = buildFullCatalogMap(false);
+    const elbow = hardware.get('conn_90')!;
+    const fixed = place('fixed', elbow);
+    const offset = (distanceMm: number) => place('other', elbow, { x: distanceMm, y: distanceMm, z: 0 });
+    // Parallel L shapes with overlapping outer envelopes. Their arms are 10 mm wide.
+    expect(hasBasicOverlap(offset(11), elbow, [fixed], hardware)).toBe(false);
+    expect(hasBasicOverlap(offset(9), elbow, [fixed], hardware)).toBe(true);
+  });
+
   it('detects a stick inside a connector and ignores its own instance', () => {
     const embedded = place('embedded', stick);
     expect(hasBasicOverlap(embedded, stick, [corner], catalog)).toBe(true);
