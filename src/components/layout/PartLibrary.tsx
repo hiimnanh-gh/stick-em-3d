@@ -4,6 +4,12 @@ import { activeCatalog, useAssemblyStore } from '../../store';
 
 type KitFilter = 'ALL' | 'SERK01-CK' | 'SERK01-EK';
 
+interface PartLibraryProps {
+  isOpen?: boolean;
+  onClose?: () => void;
+  onPartAdded?: () => void;
+}
+
 const CATEGORY_ORDER: readonly PartCategory[] = [
   'stick',
   'connector',
@@ -38,10 +44,12 @@ function isProvisionalPart(part: PartDefinition): boolean {
 }
 
 /**
- * PartLibrary: left Nordic Matte sidebar listing SERK01 catalog parts with
- * segmented kit tabs, live search, category grouping, and warm terracotta add pills.
+ * PartLibrary: responsive Nordic Matte catalog panel:
+ * - Desktop (>= 1024px): fixed left sidebar (`w-68`).
+ * - iPad (768px - 1023px): overlay left Drawer (`w-72`).
+ * - Phone (< 768px): Bottom Sheet (`max-h-[62dvh]`, rounded top corners).
  */
-export function PartLibrary() {
+export function PartLibrary({ isOpen = false, onClose, onPartAdded }: PartLibraryProps) {
   const { addPart } = useAssemblyStore();
   const [kitFilter, setKitFilter] = useState<KitFilter>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
@@ -92,16 +100,45 @@ export function PartLibrary() {
     { id: 'SERK01-EK', label: 'EK', count: kitCounts.ek, title: 'SERK01-EK (Electronics Kit)' },
   ];
 
+  const handleAddPart = (partId: string) => {
+    addPart(partId);
+    onPartAdded?.();
+  };
+
   return (
-    <aside className="w-68 shrink-0 border-r border-[#BCB6AA] bg-[#D6D2C9] flex flex-col overflow-hidden">
+    <aside
+      className={`${
+        isOpen ? 'flex' : 'hidden lg:flex'
+      } flex-col overflow-hidden bg-[#D6D2C9] shrink-0
+        absolute inset-x-0 bottom-0 z-30 max-h-[62dvh] rounded-t-2xl border-t border-[#A39C8E] shadow-2xl
+        md:inset-y-0 md:left-0 md:right-auto md:bottom-0 md:w-72 md:max-h-none md:rounded-none md:border-t-0 md:border-r md:border-[#BCB6AA]
+        lg:static lg:z-auto lg:w-68 lg:shadow-none`}
+    >
+      {/* Mobile Bottom Sheet drag handle */}
+      <div className="md:hidden flex justify-center pt-2 pb-1 bg-[#E6E2D9] shrink-0">
+        <span className="h-1 w-10 rounded-full bg-[#A39C8E]" />
+      </div>
+
       {/* Header */}
-      <div className="h-10 px-3 border-b border-[#BCB6AA] bg-[#E6E2D9] flex items-center justify-between shrink-0">
+      <div className="h-10 px-3 border-b border-[#BCB6AA] bg-[#E6E2D9] flex items-center justify-between gap-2 shrink-0">
         <span className="text-xs font-semibold uppercase tracking-wider text-[#1E1C18]">
           Thư viện linh kiện
         </span>
-        <span className="rounded-md border border-[#BCB6AA] bg-[#C8C3B8] px-1.5 py-0.5 text-[10px] font-mono font-medium text-[#4A453D]">
-          {filteredParts.length}/{activeCatalog.length}
-        </span>
+        <div className="flex items-center gap-1.5">
+          <span className="rounded-md border border-[#BCB6AA] bg-[#C8C3B8] px-1.5 py-0.5 text-[10px] font-mono font-medium text-[#4A453D]">
+            {filteredParts.length}/{activeCatalog.length}
+          </span>
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Đóng thư viện linh kiện"
+              className="lg:hidden inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#A39C8E] bg-[#E6E2D9] text-xs font-semibold text-[#4A453D] hover:bg-[#DDD8CE] hover:text-[#1E1C18] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C85A28] cursor-pointer"
+            >
+              ✕
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Kit Filter Segmented Control & Search */}
@@ -115,7 +152,7 @@ export function PartLibrary() {
                 type="button"
                 title={tab.title}
                 onClick={() => setKitFilter(tab.id)}
-                className={`h-7 rounded-md px-1.5 text-[11px] font-medium transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C85A28] cursor-pointer flex items-center justify-center gap-1 ${
+                className={`h-8 lg:h-7 rounded-md px-1.5 text-[11px] font-medium transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C85A28] cursor-pointer flex items-center justify-center gap-1 ${
                   active
                     ? 'bg-[#E6E2D9] text-[#943B14] font-semibold border border-[#A39C8E] shadow-2xs'
                     : 'text-[#4A453D] hover:text-[#1E1C18] border border-transparent'
@@ -154,14 +191,14 @@ export function PartLibrary() {
             onChange={(event) => setSearchQuery(event.target.value)}
             placeholder="Tìm tên, id, category..."
             aria-label="Tìm linh kiện trong thư viện"
-            className="h-8 w-full rounded-md border border-[#A39C8E] bg-[#E6E2D9] pl-8 pr-7 text-xs text-[#1E1C18] placeholder:text-[#666056] shadow-2xs outline-none transition-colors focus:border-[#C85A28] focus:ring-2 focus:ring-[#C85A28]/25 select-text"
+            className="h-9 lg:h-8 w-full rounded-md border border-[#A39C8E] bg-[#E6E2D9] pl-8 pr-7 text-xs text-[#1E1C18] placeholder:text-[#666056] shadow-2xs outline-none transition-colors focus:border-[#C85A28] focus:ring-2 focus:ring-[#C85A28]/25 select-text"
           />
           {searchQuery.length > 0 && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
               aria-label="Xóa từ khóa tìm kiếm"
-              className="absolute right-1 inline-flex h-6 w-6 items-center justify-center rounded text-xs text-[#4A453D] transition-colors hover:bg-[#C8C3B8] hover:text-[#1E1C18] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C85A28] cursor-pointer"
+              className="absolute right-1 inline-flex h-7 w-7 items-center justify-center rounded text-xs text-[#4A453D] transition-colors hover:bg-[#C8C3B8] hover:text-[#1E1C18] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C85A28] cursor-pointer"
             >
               ×
             </button>
@@ -195,14 +232,14 @@ export function PartLibrary() {
                     <button
                       key={part.id}
                       type="button"
-                      onClick={() => addPart(part.id)}
+                      onClick={() => handleAddPart(part.id)}
                       className="group w-full text-left rounded-lg border border-[#BCB6AA] bg-[#E6E2D9] p-2.5 shadow-2xs transition-all hover:border-[#C85A28] hover:bg-[#DDD8CE] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C85A28] cursor-pointer"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-semibold text-[#1E1C18] truncate">
                           {part.name}
                         </span>
-                        <span className="inline-flex items-center rounded-full border border-[#D4A58C] bg-[#EFE0D6] px-2 py-0.5 text-[10px] font-semibold text-[#943B14] transition-colors group-hover:border-[#C85A28] group-hover:bg-[#C85A28] group-hover:text-[#F5F2EC] shrink-0">
+                        <span className="inline-flex items-center rounded-full border border-[#D4A58C] bg-[#EFE0D6] px-2.5 py-1 lg:px-2 lg:py-0.5 text-[10px] font-semibold text-[#943B14] transition-colors group-hover:border-[#C85A28] group-hover:bg-[#C85A28] group-hover:text-[#F5F2EC] shrink-0">
                           + Thêm
                         </span>
                       </div>

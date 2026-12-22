@@ -9,6 +9,11 @@ import {
   type Axis,
 } from '../../store';
 
+interface InspectorProps {
+  isOpen?: boolean;
+  onClose?: () => void;
+}
+
 const SOCKET_BADGE_STYLES: Record<SnapPoint['socketType'], string> = {
   male: 'bg-[#EFE2C4] text-[#7F490E] border-[#CCA96A]',
   female: 'bg-[#D7E4F1] text-[#154A82] border-[#A0BEDD]',
@@ -92,7 +97,7 @@ function NumericAxisInput({
   };
 
   return (
-    <label className="flex h-8 items-center gap-1 rounded-md border border-[#A39C8E] bg-[#E6E2D9] px-2 shadow-2xs transition-colors focus-within:border-[#C85A28] focus-within:ring-2 focus-within:ring-[#C85A28]/25">
+    <label className="flex h-9 lg:h-8 items-center gap-1 rounded-md border border-[#A39C8E] bg-[#E6E2D9] px-2 shadow-2xs transition-colors focus-within:border-[#C85A28] focus-within:ring-2 focus-within:ring-[#C85A28]/25">
       <span className={`text-[11px] font-mono font-bold ${axisColorClass}`}>{axisLabel}</span>
       <input
         type="text"
@@ -111,11 +116,12 @@ function NumericAxisInput({
 }
 
 /**
- * Inspector: right Nordic Matte sidebar displaying selected part metadata,
- * kit & calibration status, editable transform controls, connected joints,
- * snap points, and delete action.
+ * Inspector: responsive Nordic Matte properties panel:
+ * - Desktop (>= 1024px): fixed right sidebar (`w-76`).
+ * - iPad (768px - 1023px): overlay right Drawer (`w-80`).
+ * - Phone (< 768px): Bottom Sheet (`max-h-[62dvh]`, rounded top corners).
  */
-export function Inspector() {
+export function Inspector({ isOpen = false, onClose }: InspectorProps) {
   const {
     parts,
     joints,
@@ -188,30 +194,55 @@ export function Inspector() {
     definition?.calibrationStatus === 'measured' && definition.measuredDimensions !== null;
 
   return (
-    <aside className="w-76 shrink-0 border-l border-[#BCB6AA] bg-[#D6D2C9] flex flex-col overflow-hidden">
+    <aside
+      className={`${
+        isOpen ? 'flex' : 'hidden lg:flex'
+      } flex-col overflow-hidden bg-[#D6D2C9] shrink-0
+        absolute inset-x-0 bottom-0 z-30 max-h-[62dvh] rounded-t-2xl border-t border-[#A39C8E] shadow-2xl
+        md:inset-y-0 md:right-0 md:left-auto md:bottom-0 md:w-80 md:max-h-none md:rounded-none md:border-t-0 md:border-l md:border-[#BCB6AA]
+        lg:static lg:z-auto lg:w-76 lg:shadow-none`}
+    >
+      {/* Mobile Bottom Sheet drag handle */}
+      <div className="md:hidden flex justify-center pt-2 pb-1 bg-[#E6E2D9] shrink-0">
+        <span className="h-1 w-10 rounded-full bg-[#A39C8E]" />
+      </div>
+
+      {/* Header */}
       <div className="h-10 px-3 border-b border-[#BCB6AA] bg-[#E6E2D9] flex items-center justify-between gap-2 shrink-0">
         <span className="text-xs font-semibold uppercase tracking-wider text-[#1E1C18]">
           Thuộc tính
         </span>
-        {definition && (
-          <div className="flex items-center gap-1 min-w-0">
-            <span
-              className={`text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded border shrink-0 ${KIT_BADGE_STYLES[kitId]}`}
+        <div className="flex items-center gap-1.5 min-w-0">
+          {definition && (
+            <div className="flex items-center gap-1 min-w-0">
+              <span
+                className={`text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded border shrink-0 ${KIT_BADGE_STYLES[kitId]}`}
+              >
+                {kitId}
+              </span>
+              <span className="text-[10px] uppercase tracking-wider font-medium px-1.5 py-0.5 rounded bg-[#C8C3B8] text-[#4A453D] border border-[#BCB6AA] truncate">
+                {definition.category}
+              </span>
+            </div>
+          )}
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Đóng bảng thuộc tính"
+              className="lg:hidden inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#A39C8E] bg-[#E6E2D9] text-xs font-semibold text-[#4A453D] hover:bg-[#DDD8CE] hover:text-[#1E1C18] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C85A28] cursor-pointer shrink-0"
             >
-              {kitId}
-            </span>
-            <span className="text-[10px] uppercase tracking-wider font-medium px-1.5 py-0.5 rounded bg-[#C8C3B8] text-[#4A453D] border border-[#BCB6AA] truncate">
-              {definition.category}
-            </span>
-          </div>
-        )}
+              ✕
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="flex-1 min-h-0 p-3 space-y-3 overflow-y-auto cad-scroll">
         {!selectedPart || !definition ? (
           <div className="rounded-lg border border-dashed border-[#A39C8E] bg-[#E6E2D9] p-3.5 text-xs leading-relaxed text-[#4A453D]">
-            Chưa chọn linh kiện nào. Click một khối trong khung nhìn 3D hoặc bấm{' '}
-            <span className="font-semibold text-[#943B14]">+ Thêm</span> từ thư viện bên trái.
+            Chưa chọn linh kiện nào. Chạm một khối trong khung nhìn 3D hoặc bấm{' '}
+            <span className="font-semibold text-[#943B14]">+ Thêm</span> từ thư viện.
           </div>
         ) : (
           <>
@@ -295,7 +326,7 @@ export function Inspector() {
                 <button
                   type="button"
                   onClick={handleResetRotation}
-                  className="h-7 px-2 rounded-md border border-[#A39C8E] bg-[#E6E2D9] text-[10px] font-medium text-[#1E1C18] shadow-2xs transition-all hover:bg-[#DDD8CE] hover:border-[#8C8579] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C85A28] cursor-pointer"
+                  className="h-8 lg:h-7 px-2.5 lg:px-2 rounded-md border border-[#A39C8E] bg-[#E6E2D9] text-[10px] font-medium text-[#1E1C18] shadow-2xs transition-all hover:bg-[#DDD8CE] hover:border-[#8C8579] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C85A28] cursor-pointer"
                 >
                   Reset xoay (0°)
                 </button>
@@ -316,7 +347,7 @@ export function Inspector() {
                       type="button"
                       onClick={() => rotatePartByStep(selectedPart.instanceId, key, -1)}
                       title={`Xoay ${label} -${angleStepDeg}°`}
-                      className="h-8 px-2 rounded-md border border-[#A39C8E] bg-[#E6E2D9] text-[11px] font-mono font-medium text-[#1E1C18] shadow-2xs transition-all hover:border-[#D4A58C] hover:bg-[#EFE0D6] hover:text-[#943B14] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C85A28] cursor-pointer"
+                      className="h-9 lg:h-8 px-2.5 lg:px-2 rounded-md border border-[#A39C8E] bg-[#E6E2D9] text-[11px] font-mono font-medium text-[#1E1C18] shadow-2xs transition-all hover:border-[#D4A58C] hover:bg-[#EFE0D6] hover:text-[#943B14] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C85A28] cursor-pointer"
                     >
                       -{angleStepDeg}°
                     </button>
@@ -324,7 +355,7 @@ export function Inspector() {
                       type="button"
                       onClick={() => rotatePartByStep(selectedPart.instanceId, key, 1)}
                       title={`Xoay ${label} +${angleStepDeg}°`}
-                      className="h-8 px-2 rounded-md border border-[#A39C8E] bg-[#E6E2D9] text-[11px] font-mono font-medium text-[#1E1C18] shadow-2xs transition-all hover:border-[#D4A58C] hover:bg-[#EFE0D6] hover:text-[#943B14] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C85A28] cursor-pointer"
+                      className="h-9 lg:h-8 px-2.5 lg:px-2 rounded-md border border-[#A39C8E] bg-[#E6E2D9] text-[11px] font-mono font-medium text-[#1E1C18] shadow-2xs transition-all hover:border-[#D4A58C] hover:bg-[#EFE0D6] hover:text-[#943B14] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C85A28] cursor-pointer"
                     >
                       +{angleStepDeg}°
                     </button>
@@ -332,7 +363,7 @@ export function Inspector() {
                 ))}
               </div>
 
-              <div className="text-[10px] text-[#666056] pt-0.5">
+              <div className="hidden lg:block text-[10px] text-[#666056] pt-0.5">
                 Phím tắt: <span className="font-mono font-medium text-[#4A453D]">Q / E</span> xoay
                 Y · <span className="font-mono font-medium text-[#4A453D]">Del</span> xóa ·{' '}
                 <span className="font-mono font-medium text-[#4A453D]">Esc</span> bỏ chọn
@@ -376,7 +407,7 @@ export function Inspector() {
                   <button
                     type="button"
                     onClick={() => detachPartJoints(selectedPart.instanceId)}
-                    className="w-full h-8 rounded-md border border-[#CCA96A] bg-[#EFE2C4] px-3 text-xs font-semibold text-[#7F490E] shadow-2xs transition-all hover:bg-[#7F490E] hover:text-[#F5F2EC] hover:border-[#7F490E] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7F490E] cursor-pointer"
+                    className="w-full h-9 lg:h-8 rounded-md border border-[#CCA96A] bg-[#EFE2C4] px-3 text-xs font-semibold text-[#7F490E] shadow-2xs transition-all hover:bg-[#7F490E] hover:text-[#F5F2EC] hover:border-[#7F490E] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7F490E] cursor-pointer"
                   >
                     Tháo hết khớp
                   </button>
@@ -432,7 +463,7 @@ export function Inspector() {
             <button
               type="button"
               onClick={() => removePart(selectedPart.instanceId)}
-              className="w-full h-9 rounded-md border border-[#D29894] bg-[#EED6D4] px-3 text-xs font-semibold text-[#9E221F] shadow-2xs transition-all hover:bg-[#B92B27] hover:text-[#F5F2EC] hover:border-[#B92B27] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B92B27] cursor-pointer"
+              className="w-full h-10 lg:h-9 rounded-md border border-[#D29894] bg-[#EED6D4] px-3 text-xs font-semibold text-[#9E221F] shadow-2xs transition-all hover:bg-[#B92B27] hover:text-[#F5F2EC] hover:border-[#B92B27] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B92B27] cursor-pointer"
             >
               Xóa part
             </button>

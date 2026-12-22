@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, type MutableRefObject } from 'react';
 import * as THREE from 'three';
 import type {
   EulerRot,
@@ -16,7 +16,7 @@ import type {
 } from '../store';
 import { PartMesh } from './PartMesh';
 import { SnapMarkers } from './SnapMarkers';
-import { usePartDrag } from './usePartDrag';
+import { usePartDrag, type ActiveDragRollActions } from './usePartDrag';
 
 interface PlacedPartObjectProps {
   part: PlacedPart;
@@ -29,6 +29,7 @@ interface PlacedPartObjectProps {
   snapRadiusMm: SnapRadiusMm;
   dragAxisMode: DragAxisMode;
   angleStepDeg: AngleStepDeg;
+  activeRollActionsRef: MutableRefObject<ActiveDragRollActions | null>;
   onSelect: (instanceId: string) => void;
   setDragging: (dragging: boolean) => void;
   setDragPreview: (preview: DragPreviewState | null) => void;
@@ -57,6 +58,7 @@ export function PlacedPartObject({
   snapRadiusMm,
   dragAxisMode,
   angleStepDeg,
+  activeRollActionsRef,
   onSelect,
   setDragging,
   setDragPreview,
@@ -93,6 +95,7 @@ export function PlacedPartObject({
     dragAxisMode,
     angleStepDeg,
     groupRef,
+    activeRollActionsRef,
     onSelect,
     setDragging,
     setDragPreview,

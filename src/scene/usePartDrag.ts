@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type MutableRefObject, type RefObject } from 'react';
 import * as THREE from 'three';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import type { EulerRot, JointConnection, PlacedPart, Vec3 } from '../core/schema/types';
@@ -25,8 +25,9 @@ import {
   type DragMode,
 } from './dragPlane';
 
+const TOUCH_DRAG_THRESHOLD_PX = 8;
 const INVALID_SNAP_WARNING =
-  'Không thể snap: vị trí bị va chạm — nhấn R/Tab để xoay tìm góc trống';
+  'Không thể snap: vị trí bị va chạm — nhấn R/Tab hoặc nút Xoay khớp để tìm góc trống';
 const NO_VALID_ROLL_WARNING = 'Không tìm thấy góc roll trống cho khớp snap này';
 
 function resolveEffectiveDragAxis(baseMode: DragAxisMode, shiftKey: boolean): DragMode {
@@ -41,8 +42,14 @@ export interface DragVisualState {
   isFreeOverlap: boolean;
 }
 
+export interface ActiveDragRollActions {
+  rollSnap: (direction: 1 | -1) => void;
+  findValidSnapRoll: () => void;
+}
+
 interface DragSession {
   pointerId: number;
+  thresholdPx: number;
   startClientX: number;
   startClientY: number;
   startTransform: { position: Vec3; rotation: EulerRot };
@@ -67,6 +74,7 @@ interface UsePartDragParams {
   dragAxisMode: DragAxisMode;
   angleStepDeg: AngleStepDeg;
   groupRef: RefObject<THREE.Group | null>;
+  activeRollActionsRef?: MutableRefObject<ActiveDragRollActions | null>;
   onSelect: (instanceId: string) => void;
   setDragging: (dragging: boolean) => void;
   setDragPreview: (preview: DragPreviewState | null) => void;
@@ -92,6 +100,13 @@ function isEditableElement(target: EventTarget | null): boolean {
   return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
 }
 
+function isRollControlElement(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) {
+    return false;
+  }
+  return target.closest('[data-drag-roll-control="true"]') !== null;
+}
+
 export function usePartDrag({
   part,
   parts,
@@ -101,6 +116,7 @@ export function usePartDrag({
   dragAxisMode,
   angleStepDeg,
   groupRef,
+  activeRollActionsRef,
   onSelect,
   setDragging,
   setDragPreview,
@@ -118,6 +134,7 @@ export function usePartDrag({
   });
 
   const sessionRef = useRef<DragSession | null>(null);
+  const activePointersRef = useRef<Set<number>>(new Set());
   const raycasterRef = useRef(new THREE.Raycaster());
   const hitTargetRef = useRef(new THREE.Vector3());
   const cleanupListenersRef = useRef<(() => void) | null>(null);
@@ -248,6 +265,51 @@ export function usePartDrag({
     [setDragPreview, updateDragVisual]
   );
 
+  const rollSnap = useCallback(
+    (direction: 1 | -1) => {
+      const active = sessionRef.current;
+      if (!active || !active.hasExceededThreshold) {
+        return;
+      }
+      const latest = latestRef.current;
+      active.rollIndex = normalizeRollIndex(active.rollIndex + direction, latest.angleStepDeg);
+      evaluateAndApplySnap(active);
+    },
+    [evaluateAndApplySnap]
+  );
+
+  const findValidSnapRoll = useCallback(() => {
+    const active = sessionRef.current;
+    if (!active || !active.hasExceededThreshold) {
+      return;
+    }
+    const candidate = active.lastSnapResult?.candidate;
+    if (!candidate) {
+      return;
+    }
+    const latest = latestRef.current;
+    const rawDraggedPart: PlacedPart = {
+      ...latest.part,
+      position: active.lastRawPosition,
+      rotation: active.startTransform.rotation,
+    };
+    const nextValidRoll = findNextValidRollIndex(
+      rawDraggedPart,
+      candidate,
+      latest.parts,
+      catalogById,
+      latest.angleStepDeg,
+      active.rollIndex,
+      1
+    );
+    if (nextValidRoll !== null) {
+      active.rollIndex = nextValidRoll;
+      evaluateAndApplySnap(active);
+    } else {
+      setStatusMessage(NO_VALID_ROLL_WARNING);
+    }
+  }, [evaluateAndApplySnap, setStatusMessage]);
+
   const restoreStartVisual = useCallback(
     (session: DragSession) => {
       if (groupRef.current) {
@@ -274,6 +336,11 @@ export function usePartDrag({
       }
 
       sessionRef.current = null;
+      activePointersRef.current.clear();
+
+      if (activeRollActionsRef) {
+        activeRollActionsRef.current = null;
+      }
 
       if (cleanupListenersRef.current) {
         cleanupListenersRef.current();
@@ -332,6 +399,7 @@ export function usePartDrag({
       }
     },
     [
+      activeRollActionsRef,
       commitPartTransform,
       gl.domElement,
       groupRef,
@@ -367,20 +435,24 @@ export function usePartDrag({
 
   const handlePointerDown = useCallback(
     (event: ThreeEvent<PointerEvent>) => {
-      if (event.button !== 0) {
+      // Only primary pointer / left mouse button may start a part drag.
+      if (event.button !== 0 || !event.nativeEvent.isPrimary) {
         return;
       }
 
       event.stopPropagation();
       onSelect(part.instanceId);
 
-      // Lock OrbitControls synchronously so it cannot start orbiting or Shift-panning before 4px.
+      // Lock OrbitControls synchronously so it cannot start orbiting or Shift-panning before threshold.
       setControlsEnabled(false);
 
       const initialMode = resolveEffectiveDragAxis(
         latestRef.current.dragAxisMode,
         event.nativeEvent.shiftKey
       );
+      const thresholdPx =
+        event.nativeEvent.pointerType === 'touch' ? TOUCH_DRAG_THRESHOLD_PX : DRAG_THRESHOLD_PX;
+
       const startPos: Vec3 = {
         x: part.position.x,
         y: part.position.y,
@@ -393,6 +465,7 @@ export function usePartDrag({
       };
       const session: DragSession = {
         pointerId: event.nativeEvent.pointerId,
+        thresholdPx,
         startClientX: event.nativeEvent.clientX,
         startClientY: event.nativeEvent.clientY,
         startTransform: { position: startPos, rotation: startRot },
@@ -407,8 +480,27 @@ export function usePartDrag({
         hasActivePreview: false,
       };
 
+      activePointersRef.current.clear();
+      activePointersRef.current.add(session.pointerId);
+
       anchorDragOffset(session, initialMode, session.startClientX, session.startClientY);
       sessionRef.current = session;
+
+      const handleWindowPointerDown = (downEvent: PointerEvent) => {
+        const active = sessionRef.current;
+        if (!active || downEvent.pointerId === active.pointerId) {
+          return;
+        }
+        // Allow second finger to tap floating Touch Roll controls without cancelling drag.
+        if (isRollControlElement(downEvent.target)) {
+          return;
+        }
+        activePointersRef.current.add(downEvent.pointerId);
+        if (activePointersRef.current.size >= 2) {
+          // Second finger touched canvas (pinch zoom / 2-finger pan) -> cancel drag cleanly.
+          finishDrag('cancel');
+        }
+      };
 
       const handleWindowPointerMove = (moveEvent: PointerEvent) => {
         const active = sessionRef.current;
@@ -421,12 +513,15 @@ export function usePartDrag({
             moveEvent.clientX - active.startClientX,
             moveEvent.clientY - active.startClientY
           );
-          if (movedPx < DRAG_THRESHOLD_PX) {
+          if (movedPx < active.thresholdPx) {
             return;
           }
           active.hasExceededThreshold = true;
           setDragging(true);
           gl.domElement.style.cursor = 'grabbing';
+          if (activeRollActionsRef) {
+            activeRollActionsRef.current = { rollSnap, findValidSnapRoll };
+          }
         }
 
         const nextMode = resolveEffectiveDragAxis(
@@ -501,46 +596,20 @@ export function usePartDrag({
           return;
         }
 
-        const latest = latestRef.current;
-
         if (keyEvent.key === 'r' || keyEvent.key === 'R') {
           keyEvent.preventDefault();
-          const direction = keyEvent.shiftKey ? -1 : 1;
-          active.rollIndex = normalizeRollIndex(active.rollIndex + direction, latest.angleStepDeg);
-          evaluateAndApplySnap(active);
+          rollSnap(keyEvent.shiftKey ? -1 : 1);
           return;
         }
 
         if (keyEvent.key === 'Tab') {
           keyEvent.preventDefault();
-          const candidate = active.lastSnapResult?.candidate;
-          if (!candidate) {
-            return;
-          }
-          const rawDraggedPart: PlacedPart = {
-            ...latest.part,
-            position: active.lastRawPosition,
-            rotation: active.startTransform.rotation,
-          };
-          const nextValidRoll = findNextValidRollIndex(
-            rawDraggedPart,
-            candidate,
-            latest.parts,
-            catalogById,
-            latest.angleStepDeg,
-            active.rollIndex,
-            1
-          );
-          if (nextValidRoll !== null) {
-            active.rollIndex = nextValidRoll;
-            evaluateAndApplySnap(active);
-          } else {
-            setStatusMessage(NO_VALID_ROLL_WARNING);
-          }
+          findValidSnapRoll();
         }
       };
 
       const handleWindowPointerUp = (upEvent: PointerEvent) => {
+        activePointersRef.current.delete(upEvent.pointerId);
         const active = sessionRef.current;
         if (!active || upEvent.pointerId !== active.pointerId) {
           return;
@@ -549,6 +618,7 @@ export function usePartDrag({
       };
 
       const handleWindowCancel = (cancelEvent: PointerEvent) => {
+        activePointersRef.current.delete(cancelEvent.pointerId);
         const active = sessionRef.current;
         if (!active || cancelEvent.pointerId !== active.pointerId) {
           return;
@@ -560,24 +630,36 @@ export function usePartDrag({
         finishDrag('cancel');
       };
 
+      const handleVisibilityChange = () => {
+        if (document.hidden) {
+          finishDrag('cancel');
+        }
+      };
+
+      window.addEventListener('pointerdown', handleWindowPointerDown);
       window.addEventListener('pointermove', handleWindowPointerMove);
       window.addEventListener('keydown', handleWindowKeyDown);
       window.addEventListener('pointerup', handleWindowPointerUp);
       window.addEventListener('pointercancel', handleWindowCancel);
       window.addEventListener('blur', handleWindowBlur);
+      document.addEventListener('visibilitychange', handleVisibilityChange);
 
       cleanupListenersRef.current = () => {
+        window.removeEventListener('pointerdown', handleWindowPointerDown);
         window.removeEventListener('pointermove', handleWindowPointerMove);
         window.removeEventListener('keydown', handleWindowKeyDown);
         window.removeEventListener('pointerup', handleWindowPointerUp);
         window.removeEventListener('pointercancel', handleWindowCancel);
         window.removeEventListener('blur', handleWindowBlur);
+        document.removeEventListener('visibilitychange', handleVisibilityChange);
       };
     },
     [
+      activeRollActionsRef,
       anchorDragOffset,
       camera,
       evaluateAndApplySnap,
+      findValidSnapRoll,
       finishDrag,
       gl.domElement,
       groupRef,
@@ -589,9 +671,9 @@ export function usePartDrag({
       part.rotation.x,
       part.rotation.y,
       part.rotation.z,
+      rollSnap,
       setControlsEnabled,
       setDragging,
-      setStatusMessage,
     ]
   );
 
