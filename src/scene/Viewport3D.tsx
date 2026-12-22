@@ -1,14 +1,43 @@
+import { useCallback, useRef } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { getPartDefinition, useAssemblyStore } from '../store';
 import { SceneLighting } from './SceneLighting';
 import { SceneEnvironment } from './SceneEnvironment';
 import { PlacedPartObject } from './PlacedPartObject';
+import { SnapGhostPreview } from './SnapGhostPreview';
+
+const POST_DRAG_MISS_GUARD_MS = 120;
 
 /**
  * Center 3D viewport hosting the React Three Fiber Canvas (1 unit = 1 mm).
  */
 export function Viewport3D() {
-  const { parts, selectedInstanceId, showSnapPoints, selectPart } = useAssemblyStore();
+  const {
+    parts,
+    joints,
+    selectedInstanceId,
+    showSnapPoints,
+    snapEnabled,
+    angleStepDeg,
+    selectPart,
+    setDragging,
+    setDragPreview,
+    setStatusMessage,
+    commitPartTransform,
+  } = useAssemblyStore();
+
+  const lastDragEndTimeRef = useRef(0);
+
+  const handleDragFinished = useCallback(() => {
+    lastDragEndTimeRef.current = performance.now();
+  }, []);
+
+  const handlePointerMissed = useCallback(() => {
+    if (performance.now() - lastDragEndTimeRef.current < POST_DRAG_MISS_GUARD_MS) {
+      return;
+    }
+    selectPart(null);
+  }, [selectPart]);
 
   return (
     <main className="flex-1 min-w-0 min-h-0 relative bg-slate-950">
@@ -16,7 +45,7 @@ export function Viewport3D() {
         shadows
         dpr={[1, 2]}
         camera={{ position: [180, 140, 180], fov: 45, near: 1, far: 5000 }}
-        onPointerMissed={() => selectPart(null)}
+        onPointerMissed={handlePointerMissed}
       >
         <color attach="background" args={['#090d16']} />
         <SceneLighting />
@@ -29,19 +58,28 @@ export function Viewport3D() {
             <PlacedPartObject
               key={part.instanceId}
               part={part}
+              parts={parts}
+              joints={joints}
               definition={definition}
               selected={part.instanceId === selectedInstanceId}
               showSnapPoints={showSnapPoints}
+              snapEnabled={snapEnabled}
+              angleStepDeg={angleStepDeg}
               onSelect={selectPart}
+              setDragging={setDragging}
+              setDragPreview={setDragPreview}
+              setStatusMessage={setStatusMessage}
+              commitPartTransform={commitPartTransform}
+              onDragFinished={handleDragFinished}
             />
           );
         })}
+
+        <SnapGhostPreview />
       </Canvas>
 
-      <div className="pointer-events-none absolute top-3 left-3 flex items-center gap-2 rounded-md border border-slate-800/90 bg-slate-900/80 px-2.5 py-1 text-[11px] text-slate-300 backdrop-blur-sm">
-        <span className="font-semibold text-indigo-300">Viewport3D</span>
-        <span className="text-slate-600">•</span>
-        <span className="text-slate-400">Orbit: Left-drag · Pan: Right-drag · Zoom: Scroll</span>
+      <div className="pointer-events-none absolute top-3 left-3 rounded-md border border-slate-800/90 bg-slate-900/80 px-2.5 py-1 text-[11px] text-slate-400 backdrop-blur-sm">
+        Orbit: Left drag · Pan: Right drag · Zoom: Scroll
       </div>
     </main>
   );

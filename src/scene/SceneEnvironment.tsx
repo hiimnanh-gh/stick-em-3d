@@ -1,10 +1,13 @@
 import { Grid, OrbitControls } from '@react-three/drei';
+import { useAssemblyStore } from '../store';
 
 /**
- * Reference grid plane (10 mm minor cells, 50 mm major sections)
- * and OrbitControls tuned for millimeter-scale parts.
+ * Reference grid plane (10 mm minor cells, 50 mm major sections),
+ * 40 mm origin AxesHelper, and OrbitControls that automatically lock while dragging a part.
  */
 export function SceneEnvironment() {
+  const { isDragging } = useAssemblyStore();
+
   return (
     <>
       <Grid
@@ -21,8 +24,11 @@ export function SceneEnvironment() {
         infiniteGrid
       />
 
+      <axesHelper args={[40]} position={[0, 0.1, 0]} />
+
       <OrbitControls
         makeDefault
+        enabled={!isDragging}
         enableDamping
         dampingFactor={0.08}
         minDistance={20}

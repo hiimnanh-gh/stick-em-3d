@@ -1,16 +1,37 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import type { ThreeEvent } from '@react-three/fiber';
-import type { PartDefinition, PlacedPart } from '../core/schema/types';
+import type {
+  EulerRot,
+  JointConnection,
+  PartDefinition,
+  PlacedPart,
+  Vec3,
+} from '../core/schema/types';
+import type { AngleStepDeg, CommitTransformOptions, DragPreviewState } from '../store';
 import { PartMesh } from './PartMesh';
 import { SnapMarkers } from './SnapMarkers';
+import { usePartDrag } from './usePartDrag';
 
 interface PlacedPartObjectProps {
   part: PlacedPart;
+  parts: readonly PlacedPart[];
+  joints: readonly JointConnection[];
   definition: PartDefinition;
   selected: boolean;
   showSnapPoints: boolean;
+  snapEnabled: boolean;
+  angleStepDeg: AngleStepDeg;
   onSelect: (instanceId: string) => void;
+  setDragging: (dragging: boolean) => void;
+  setDragPreview: (preview: DragPreviewState | null) => void;
+  setStatusMessage: (message: string | null) => void;
+  commitPartTransform: (
+    instanceId: string,
+    position: Vec3,
+    rotation: EulerRot,
+    options?: CommitTransformOptions
+  ) => void;
+  onDragFinished: () => void;
 }
 
 /**
@@ -19,11 +40,22 @@ interface PlacedPartObjectProps {
  */
 export function PlacedPartObject({
   part,
+  parts,
+  joints,
   definition,
   selected,
   showSnapPoints,
+  snapEnabled,
+  angleStepDeg,
   onSelect,
+  setDragging,
+  setDragPreview,
+  setStatusMessage,
+  commitPartTransform,
+  onDragFinished,
 }: PlacedPartObjectProps) {
+  const groupRef = useRef<THREE.Group | null>(null);
+
   const outlineGeometry = useMemo(() => {
     const pad = 0.8;
     const box = new THREE.BoxGeometry(
@@ -42,22 +74,42 @@ export function PlacedPartObject({
     };
   }, [outlineGeometry]);
 
-  const handleClick = (event: ThreeEvent<MouseEvent>) => {
-    event.stopPropagation();
-    onSelect(part.instanceId);
-  };
+  const { dragVisual, handlePointerDown, handlePointerOver, handlePointerOut } = usePartDrag({
+    part,
+    parts,
+    joints,
+    snapEnabled,
+    angleStepDeg,
+    groupRef,
+    onSelect,
+    setDragging,
+    setDragPreview,
+    setStatusMessage,
+    commitPartTransform,
+    onDragFinished,
+  });
+
+  const showOutline = selected || dragVisual.isFreeOverlap;
+  const outlineColor = dragVisual.isFreeOverlap ? '#ef4444' : '#38bdf8';
 
   return (
     <group
+      ref={groupRef}
       position={[part.position.x, part.position.y, part.position.z]}
       rotation={[part.rotation.x, part.rotation.y, part.rotation.z]}
-      onClick={handleClick}
+      onPointerDown={handlePointerDown}
+      onPointerOver={handlePointerOver}
+      onPointerOut={handlePointerOut}
     >
-      <PartMesh definition={definition} selected={selected} />
+      <PartMesh
+        definition={definition}
+        selected={selected}
+        ghostMode={dragVisual.isSnapped ? 'dimmed' : undefined}
+      />
 
-      {selected && (
+      {showOutline && (
         <lineSegments geometry={outlineGeometry}>
-          <lineBasicMaterial color="#38bdf8" />
+          <lineBasicMaterial color={outlineColor} />
         </lineSegments>
       )}
 

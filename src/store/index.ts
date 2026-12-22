@@ -1,8 +1,18 @@
 export {
   AssemblyProvider,
   useAssemblyStore,
+  useDragPreview,
   catalogById,
   getPartDefinition,
+  ANGLE_STEP_OPTIONS,
+  normalizeAngleRad,
+  degToRad,
+  radToDeg,
+  type AngleStepDeg,
+  type Axis,
+  type CommitTransformOptions,
+  type DragPreviewState,
+  type ImportAssemblyResult,
   type AssemblyState,
   type AssemblyContextValue,
 } from './assemblyStore';

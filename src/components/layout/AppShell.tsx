@@ -3,11 +3,14 @@ import { PartLibrary } from './PartLibrary';
 import { Inspector } from './Inspector';
 import { BottomDock } from './BottomDock';
 import { Viewport3D } from '../../scene/Viewport3D';
+import { useGlobalShortcuts } from './useGlobalShortcuts';
 
 /**
  * Full-viewport (100vh) application shell with 5 distinct workspace regions.
  */
 export function AppShell() {
+  useGlobalShortcuts();
+
   return (
     <div className="h-screen w-screen overflow-hidden flex flex-col bg-slate-950 text-slate-100 select-none">
       <TopBar />
