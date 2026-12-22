@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import { Line } from '@react-three/drei';
 import { useDragPreview } from '../store';
 
-const GUIDE_COLOR = '#22c55e';
-const GUIDE_DOT_COLOR = '#4ade80';
+const GUIDE_COLOR = '#1F7A5A';
+const GUIDE_DOT_COLOR = '#2A926D';
 const FLOOR_Y = 0.2;
 
 /**

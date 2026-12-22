@@ -3,9 +3,9 @@ import * as THREE from 'three';
 import type { SnapPoint } from '../core/schema/types';
 
 export const SOCKET_TYPE_COLORS: Record<SnapPoint['socketType'], string> = {
-  male: '#f59e0b',
-  female: '#38bdf8',
-  universal: '#a855f7',
+  male: '#C46A1A',
+  female: '#1D5FA7',
+  universal: '#7E3AF2',
 };
 
 const UP_AXIS = new THREE.Vector3(0, 1, 0);
@@ -47,21 +47,21 @@ function SnapMarkerItem({ snap }: SnapMarkerItemProps) {
         <meshStandardMaterial
           color={color}
           emissive={color}
-          emissiveIntensity={0.45}
-          roughness={0.3}
+          emissiveIntensity={0.22}
+          roughness={0.35}
         />
       </mesh>
 
       {/* Normal direction stem along +Y in marker local frame */}
       <mesh position={[0, STEM_LENGTH / 2, 0]}>
         <cylinderGeometry args={[0.45, 0.45, STEM_LENGTH, 10]} />
-        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.3} />
+        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.18} />
       </mesh>
 
       {/* Arrowhead tip indicating outward normal */}
       <mesh position={[0, STEM_LENGTH + CONE_HEIGHT / 2, 0]}>
         <coneGeometry args={[1.15, CONE_HEIGHT, 12]} />
-        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.4} />
+        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={0.22} />
       </mesh>
     </group>
   );

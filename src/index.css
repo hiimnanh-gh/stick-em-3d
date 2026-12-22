@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+:root {
+  color-scheme: light;
+}
+
 html,
 body,
 #root {
@@ -8,4 +12,41 @@ body,
   margin: 0;
   padding: 0;
   overflow: hidden;
+  background-color: #d6d2c9;
+  color: #1e1c18;
+}
+
+/* Unified slim Nordic Matte warm-stone scrollbar (Firefox + Chromium/Edge/Safari) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #a8a195 transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 4px 0;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: #a8a195;
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: #8c8579;
+}
+
+*::-webkit-scrollbar-thumb:active {
+  background-color: #706a5f;
+}
+
+.cad-scroll {
+  scrollbar-gutter: stable;
 }

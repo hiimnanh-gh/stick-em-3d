@@ -2,7 +2,7 @@ import { Grid, OrbitControls } from '@react-three/drei';
 import { useAssemblyStore } from '../store';
 
 /**
- * Reference grid plane (10 mm minor cells, 50 mm major sections),
+ * Nordic Matte reference grid (10 mm minor cells, 50 mm major sections),
  * 40 mm origin AxesHelper, and OrbitControls that automatically lock while dragging a part.
  */
 export function SceneEnvironment() {
@@ -14,13 +14,13 @@ export function SceneEnvironment() {
         position={[0, 0, 0]}
         args={[500, 500]}
         cellSize={10}
-        cellThickness={0.6}
-        cellColor="#334155"
+        cellThickness={0.65}
+        cellColor="#9EA7B2"
         sectionSize={50}
-        sectionThickness={1.2}
-        sectionColor="#475569"
-        fadeDistance={800}
-        fadeStrength={1}
+        sectionThickness={1.25}
+        sectionColor="#7B8694"
+        fadeDistance={750}
+        fadeStrength={1.2}
         infiniteGrid
       />
 

@@ -10,22 +10,22 @@ import {
 } from '../../store';
 
 const SOCKET_BADGE_STYLES: Record<SnapPoint['socketType'], string> = {
-  male: 'bg-amber-500/15 text-amber-300 border-amber-500/40',
-  female: 'bg-sky-500/15 text-sky-300 border-sky-500/40',
-  universal: 'bg-purple-500/15 text-purple-300 border-purple-500/40',
+  male: 'bg-[#EFE2C4] text-[#7F490E] border-[#CCA96A]',
+  female: 'bg-[#D7E4F1] text-[#154A82] border-[#A0BEDD]',
+  universal: 'bg-[#E6DCF0] text-[#5B21B6] border-[#C4ADD9]',
 };
 
 const KIT_BADGE_STYLES: Record<KitId, string> = {
-  'SERK01-CK': 'bg-indigo-500/15 text-indigo-300 border-indigo-500/40',
-  'SERK01-EK': 'bg-rose-500/15 text-rose-300 border-rose-500/40',
-  'SERK01-SK': 'bg-cyan-500/15 text-cyan-300 border-cyan-500/40',
-  LEGACY: 'bg-slate-800 text-slate-400 border-slate-700',
+  'SERK01-CK': 'bg-[#D7E4F1] text-[#154A82] border-[#A0BEDD]',
+  'SERK01-EK': 'bg-[#EFE0D6] text-[#943B14] border-[#D4A58C]',
+  'SERK01-SK': 'bg-[#D8EAE1] text-[#15573F] border-[#9DC7B3]',
+  LEGACY: 'bg-[#C8C3B8] text-[#4A453D] border-[#A39C8E]',
 };
 
 const AXES: readonly { key: Axis; label: string; colorClass: string }[] = [
-  { key: 'x', label: 'X', colorClass: 'text-rose-400' },
-  { key: 'y', label: 'Y', colorClass: 'text-emerald-400' },
-  { key: 'z', label: 'Z', colorClass: 'text-sky-400' },
+  { key: 'x', label: 'X', colorClass: 'text-[#9E221F]' },
+  { key: 'y', label: 'Y', colorClass: 'text-[#1F7A5A]' },
+  { key: 'z', label: 'Z', colorClass: 'text-[#1D5FA7]' },
 ];
 
 function formatNumber(value: number): string {
@@ -92,8 +92,8 @@ function NumericAxisInput({
   };
 
   return (
-    <label className="flex items-center gap-1 rounded bg-slate-950/70 border border-slate-800 px-1.5 py-1 focus-within:border-indigo-500/70">
-      <span className={`text-[11px] font-mono font-semibold ${axisColorClass}`}>{axisLabel}</span>
+    <label className="flex h-8 items-center gap-1 rounded-md border border-[#A39C8E] bg-[#E6E2D9] px-2 shadow-2xs transition-colors focus-within:border-[#C85A28] focus-within:ring-2 focus-within:ring-[#C85A28]/25">
+      <span className={`text-[11px] font-mono font-bold ${axisColorClass}`}>{axisLabel}</span>
       <input
         type="text"
         inputMode="decimal"
@@ -103,16 +103,17 @@ function NumericAxisInput({
         onChange={(event) => setDraft(event.target.value)}
         onBlur={handleBlur}
         onKeyDown={handleKeyDown}
-        className="w-full min-w-0 bg-transparent text-[11px] font-mono text-slate-200 text-right outline-none select-text"
+        className="w-full min-w-0 bg-transparent text-[11px] font-mono font-medium text-[#1E1C18] text-right outline-none select-text"
       />
-      {suffix && <span className="text-[10px] font-mono text-slate-500">{suffix}</span>}
+      {suffix && <span className="text-[10px] font-mono text-[#666056]">{suffix}</span>}
     </label>
   );
 }
 
 /**
- * Inspector: right sidebar displaying selected part metadata, kit & calibration status,
- * editable transform controls, connected joints, snap points, and delete action.
+ * Inspector: right Nordic Matte sidebar displaying selected part metadata,
+ * kit & calibration status, editable transform controls, connected joints,
+ * snap points, and delete action.
  */
 export function Inspector() {
   const {
@@ -187,45 +188,46 @@ export function Inspector() {
     definition?.calibrationStatus === 'measured' && definition.measuredDimensions !== null;
 
   return (
-    <aside className="w-72 shrink-0 border-l border-slate-800 bg-slate-900/60 flex flex-col overflow-hidden">
-      <div className="h-10 px-3 border-b border-slate-800 flex items-center justify-between gap-2 shrink-0">
-        <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-          Inspector
+    <aside className="w-76 shrink-0 border-l border-[#BCB6AA] bg-[#D6D2C9] flex flex-col overflow-hidden">
+      <div className="h-10 px-3 border-b border-[#BCB6AA] bg-[#E6E2D9] flex items-center justify-between gap-2 shrink-0">
+        <span className="text-xs font-semibold uppercase tracking-wider text-[#1E1C18]">
+          Thuộc tính
         </span>
         {definition && (
           <div className="flex items-center gap-1 min-w-0">
             <span
-              className={`text-[10px] font-mono px-1.5 py-0.5 rounded border shrink-0 ${KIT_BADGE_STYLES[kitId]}`}
+              className={`text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded border shrink-0 ${KIT_BADGE_STYLES[kitId]}`}
             >
               {kitId}
             </span>
-            <span className="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700 truncate">
+            <span className="text-[10px] uppercase tracking-wider font-medium px-1.5 py-0.5 rounded bg-[#C8C3B8] text-[#4A453D] border border-[#BCB6AA] truncate">
               {definition.category}
             </span>
           </div>
         )}
       </div>
 
-      <div className="flex-1 p-3 space-y-3 overflow-y-auto">
+      <div className="flex-1 min-h-0 p-3 space-y-3 overflow-y-auto cad-scroll">
         {!selectedPart || !definition ? (
-          <div className="rounded-md border border-dashed border-slate-700/80 bg-slate-950/50 p-3 text-xs text-slate-400">
-            Chưa chọn part nào. Click một part trong Viewport3D hoặc thêm từ PartLibrary.
+          <div className="rounded-lg border border-dashed border-[#A39C8E] bg-[#E6E2D9] p-3.5 text-xs leading-relaxed text-[#4A453D]">
+            Chưa chọn linh kiện nào. Click một khối trong khung nhìn 3D hoặc bấm{' '}
+            <span className="font-semibold text-[#943B14]">+ Thêm</span> từ thư viện bên trái.
           </div>
         ) : (
           <>
             {/* Identity, Dimensions, Calibration Status & Notes */}
-            <div className="rounded-md border border-slate-800 bg-slate-900/80 p-3 space-y-2">
+            <div className="rounded-lg border border-[#BCB6AA] bg-[#E6E2D9] p-3 shadow-2xs space-y-2.5">
               <div>
-                <div className="text-sm font-semibold text-slate-100">{definition.name}</div>
-                <div className="text-[11px] font-mono text-slate-400 mt-0.5">
+                <div className="text-sm font-semibold text-[#1E1C18]">{definition.name}</div>
+                <div className="text-[11px] font-mono text-[#666056] mt-0.5">
                   {selectedPart.instanceId}
                 </div>
               </div>
 
-              <div className="pt-1.5 border-t border-slate-800/80 space-y-1.5">
+              <div className="pt-2 border-t border-[#C8C3B8] space-y-2">
                 <div className="flex items-center justify-between text-[11px]">
-                  <span className="text-slate-400">Dimensions</span>
-                  <span className="font-mono text-slate-200">
+                  <span className="text-[#4A453D]">Kích thước</span>
+                  <span className="font-mono font-medium text-[#1E1C18]">
                     {formatCompact(definition.dimensions.x)} ×{' '}
                     {formatCompact(definition.dimensions.y)} ×{' '}
                     {formatCompact(definition.dimensions.z)} mm
@@ -234,41 +236,41 @@ export function Inspector() {
 
                 <div className="space-y-1">
                   <div className="flex items-center justify-between gap-2 text-[11px]">
-                    <span className="text-slate-400">Hiệu chuẩn</span>
+                    <span className="text-[#4A453D]">Hiệu chuẩn</span>
                     {isMeasured ? (
-                      <span className="rounded border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300">
+                      <span className="rounded border border-[#9DC7B3] bg-[#D8EAE1] px-1.5 py-0.5 text-[10px] font-semibold text-[#15573F]">
                         Đã đo thước kẹp
                       </span>
                     ) : (
-                      <span className="rounded border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-300">
+                      <span className="rounded border border-[#CCA96A] bg-[#EFE2C4] px-1.5 py-0.5 text-[10px] font-semibold text-[#7F490E]">
                         Chờ đo (Provisional)
                       </span>
                     )}
                   </div>
                   {!isMeasured && (
-                    <div className="text-[10px] text-slate-500">
+                    <div className="text-[10px] text-[#666056]">
                       Thông số dựng tạm trong{' '}
-                      <span className="font-mono text-slate-400">serk01Calibration.ts</span>
+                      <span className="font-mono text-[#4A453D]">serk01Calibration.ts</span>
                     </div>
                   )}
                 </div>
               </div>
 
               {definition.notes && (
-                <div className="rounded border border-slate-700/80 bg-slate-950/60 px-2 py-1.5 text-[10px] leading-relaxed text-slate-300">
-                  <span className="font-semibold text-slate-400 mr-1">Ghi chú:</span>
+                <div className="rounded-md border border-[#A0BEDD] bg-[#D7E4F1] px-2.5 py-1.5 text-[11px] leading-relaxed text-[#1E1C18]">
+                  <span className="font-semibold text-[#154A82] mr-1">Ghi chú:</span>
                   {definition.notes}
                 </div>
               )}
             </div>
 
             {/* Position (mm) */}
-            <div className="rounded-md border border-slate-800 bg-slate-900/80 p-3 space-y-2">
+            <div className="rounded-lg border border-[#BCB6AA] bg-[#E6E2D9] p-3 shadow-2xs space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                  Position
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#4A453D]">
+                  Vị trí (Position)
                 </span>
-                <span className="text-[10px] text-slate-500">mm</span>
+                <span className="text-[10px] font-mono text-[#666056]">mm</span>
               </div>
               <div className="grid grid-cols-3 gap-1.5">
                 {AXES.map(({ key, label, colorClass }) => (
@@ -285,15 +287,15 @@ export function Inspector() {
             </div>
 
             {/* Rotation (deg) */}
-            <div className="rounded-md border border-slate-800 bg-slate-900/80 p-3 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                  Rotation (XYZ)
+            <div className="rounded-lg border border-[#BCB6AA] bg-[#E6E2D9] p-3 shadow-2xs space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#4A453D]">
+                  Góc xoay (XYZ)
                 </span>
                 <button
                   type="button"
                   onClick={handleResetRotation}
-                  className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 hover:border-indigo-500/60 hover:text-indigo-200 transition-colors cursor-pointer"
+                  className="h-7 px-2 rounded-md border border-[#A39C8E] bg-[#E6E2D9] text-[10px] font-medium text-[#1E1C18] shadow-2xs transition-all hover:bg-[#DDD8CE] hover:border-[#8C8579] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C85A28] cursor-pointer"
                 >
                   Reset xoay (0°)
                 </button>
@@ -314,7 +316,7 @@ export function Inspector() {
                       type="button"
                       onClick={() => rotatePartByStep(selectedPart.instanceId, key, -1)}
                       title={`Xoay ${label} -${angleStepDeg}°`}
-                      className="rounded border border-slate-700/90 bg-slate-800/80 px-1.5 py-1 text-[10px] font-mono text-slate-300 hover:border-indigo-500/60 hover:bg-slate-800 hover:text-indigo-200 transition-colors cursor-pointer"
+                      className="h-8 px-2 rounded-md border border-[#A39C8E] bg-[#E6E2D9] text-[11px] font-mono font-medium text-[#1E1C18] shadow-2xs transition-all hover:border-[#D4A58C] hover:bg-[#EFE0D6] hover:text-[#943B14] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C85A28] cursor-pointer"
                     >
                       -{angleStepDeg}°
                     </button>
@@ -322,7 +324,7 @@ export function Inspector() {
                       type="button"
                       onClick={() => rotatePartByStep(selectedPart.instanceId, key, 1)}
                       title={`Xoay ${label} +${angleStepDeg}°`}
-                      className="rounded border border-slate-700/90 bg-slate-800/80 px-1.5 py-1 text-[10px] font-mono text-slate-300 hover:border-indigo-500/60 hover:bg-slate-800 hover:text-indigo-200 transition-colors cursor-pointer"
+                      className="h-8 px-2 rounded-md border border-[#A39C8E] bg-[#E6E2D9] text-[11px] font-mono font-medium text-[#1E1C18] shadow-2xs transition-all hover:border-[#D4A58C] hover:bg-[#EFE0D6] hover:text-[#943B14] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C85A28] cursor-pointer"
                     >
                       +{angleStepDeg}°
                     </button>
@@ -330,40 +332,42 @@ export function Inspector() {
                 ))}
               </div>
 
-              <div className="text-[10px] text-slate-500 pt-0.5">
-                Phím tắt: <span className="font-mono text-slate-400">Q / E</span> xoay Y ·{' '}
-                <span className="font-mono text-slate-400">Del</span> xóa ·{' '}
-                <span className="font-mono text-slate-400">Esc</span> bỏ chọn
+              <div className="text-[10px] text-[#666056] pt-0.5">
+                Phím tắt: <span className="font-mono font-medium text-[#4A453D]">Q / E</span> xoay
+                Y · <span className="font-mono font-medium text-[#4A453D]">Del</span> xóa ·{' '}
+                <span className="font-mono font-medium text-[#4A453D]">Esc</span> bỏ chọn
               </div>
             </div>
 
             {/* Connected Joints */}
-            <div className="rounded-md border border-slate-800 bg-slate-900/80 p-3 space-y-2">
+            <div className="rounded-lg border border-[#BCB6AA] bg-[#E6E2D9] p-3 shadow-2xs space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                  Joints
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#4A453D]">
+                  Khớp nối (Joints)
                 </span>
-                <span className="text-[10px] text-slate-500">{connectedJoints.length}</span>
+                <span className="rounded bg-[#C8C3B8] px-1.5 py-0.5 text-[10px] font-mono font-medium text-[#4A453D]">
+                  {connectedJoints.length}
+                </span>
               </div>
 
               {connectedJoints.length === 0 ? (
-                <div className="text-[11px] text-slate-500">Chưa gắn khớp nối nào.</div>
+                <div className="text-[11px] text-[#666056]">Chưa gắn khớp nối nào.</div>
               ) : (
                 <>
                   <div className="space-y-1.5">
                     {connectedJoints.map((joint) => (
                       <div
                         key={joint.id}
-                        className="rounded border border-emerald-500/25 bg-slate-950/60 px-2 py-1.5 space-y-0.5"
+                        className="rounded-md border border-[#9DC7B3] bg-[#D8EAE1] px-2.5 py-1.5 space-y-0.5"
                       >
-                        <div className="flex items-center gap-1.5 text-[11px] font-mono text-emerald-300">
+                        <div className="flex items-center gap-1.5 text-[11px] font-mono font-semibold text-[#15573F]">
                           <span className="truncate">{joint.localSnapId}</span>
-                          <span className="text-slate-500">↔</span>
-                          <span className="truncate text-slate-200">{joint.peerSnapId}</span>
+                          <span className="text-[#1F7A5A]">↔</span>
+                          <span className="truncate text-[#1E1C18]">{joint.peerSnapId}</span>
                         </div>
-                        <div className="text-[10px] text-slate-400 truncate">
+                        <div className="text-[10px] text-[#4A453D] truncate">
                           {joint.peerName}{' '}
-                          <span className="font-mono text-slate-500">({joint.peerInstanceId})</span>
+                          <span className="font-mono text-[#666056]">({joint.peerInstanceId})</span>
                         </div>
                       </div>
                     ))}
@@ -372,7 +376,7 @@ export function Inspector() {
                   <button
                     type="button"
                     onClick={() => detachPartJoints(selectedPart.instanceId)}
-                    className="w-full rounded border border-amber-500/40 bg-amber-500/15 px-2.5 py-1.5 text-[11px] font-medium text-amber-200 transition-colors hover:bg-amber-500/25 hover:border-amber-400/60 cursor-pointer"
+                    className="w-full h-8 rounded-md border border-[#CCA96A] bg-[#EFE2C4] px-3 text-xs font-semibold text-[#7F490E] shadow-2xs transition-all hover:bg-[#7F490E] hover:text-[#F5F2EC] hover:border-[#7F490E] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7F490E] cursor-pointer"
                   >
                     Tháo hết khớp
                   </button>
@@ -381,31 +385,33 @@ export function Inspector() {
             </div>
 
             {/* Snap Points */}
-            <div className="rounded-md border border-slate-800 bg-slate-900/80 p-3 space-y-2">
+            <div className="rounded-lg border border-[#BCB6AA] bg-[#E6E2D9] p-3 shadow-2xs space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                  Snap Points
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#4A453D]">
+                  Điểm Snap
                 </span>
-                <span className="text-[10px] text-slate-500">{definition.snapPoints.length}</span>
+                <span className="rounded bg-[#C8C3B8] px-1.5 py-0.5 text-[10px] font-mono font-medium text-[#4A453D]">
+                  {definition.snapPoints.length}
+                </span>
               </div>
 
               <div className="space-y-1.5">
                 {definition.snapPoints.map((snap) => (
                   <div
                     key={snap.id}
-                    className="rounded border border-slate-800/90 bg-slate-950/60 px-2 py-1.5 space-y-1"
+                    className="rounded-md border border-[#BCB6AA] bg-[#D6D2C9]/70 px-2.5 py-1.5 space-y-1"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-mono text-slate-200 truncate">
+                      <span className="text-[11px] font-mono font-medium text-[#1E1C18] truncate">
                         {snap.id}
                       </span>
                       <span
-                        className={`text-[10px] px-1.5 py-0.5 rounded border capitalize ${SOCKET_BADGE_STYLES[snap.socketType]}`}
+                        className={`text-[10px] px-1.5 py-0.5 rounded border font-medium capitalize ${SOCKET_BADGE_STYLES[snap.socketType]}`}
                       >
                         {snap.socketType}
                       </span>
                     </div>
-                    <div className="text-[10px] font-mono text-slate-500 flex items-center justify-between">
+                    <div className="text-[10px] font-mono text-[#666056] flex items-center justify-between">
                       <span>
                         pos ({formatCompact(snap.localPosition.x)},{' '}
                         {formatCompact(snap.localPosition.y)},{' '}
@@ -426,7 +432,7 @@ export function Inspector() {
             <button
               type="button"
               onClick={() => removePart(selectedPart.instanceId)}
-              className="w-full rounded-md border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-xs font-medium text-rose-300 transition-colors hover:bg-rose-500/25 hover:border-rose-400/60 cursor-pointer"
+              className="w-full h-9 rounded-md border border-[#D29894] bg-[#EED6D4] px-3 text-xs font-semibold text-[#9E221F] shadow-2xs transition-all hover:bg-[#B92B27] hover:text-[#F5F2EC] hover:border-[#B92B27] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B92B27] cursor-pointer"
             >
               Xóa part
             </button>

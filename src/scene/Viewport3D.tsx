@@ -43,14 +43,14 @@ export function Viewport3D() {
   }, [selectPart]);
 
   return (
-    <main className="flex-1 min-w-0 min-h-0 relative bg-slate-950">
+    <main className="flex-1 min-w-0 min-h-0 relative bg-[#B5BDC6]">
       <Canvas
         shadows
         dpr={[1, 2]}
         camera={{ position: [180, 140, 180], fov: 45, near: 1, far: 5000 }}
         onPointerMissed={handlePointerMissed}
       >
-        <color attach="background" args={['#090d16']} />
+        <color attach="background" args={['#B5BDC6']} />
         <SceneLighting />
         <SceneEnvironment />
 
@@ -84,7 +84,7 @@ export function Viewport3D() {
         <DragAxisGuide />
       </Canvas>
 
-      <div className="pointer-events-none absolute top-3 left-3 rounded-md border border-slate-800/90 bg-slate-900/80 px-2.5 py-1 text-[11px] text-slate-400 backdrop-blur-sm">
+      <div className="pointer-events-none absolute top-3 left-3 rounded-lg border border-[#B5AFA3] bg-[#E6E2D9]/90 px-3 py-1.5 text-[11px] font-medium text-[#2F2C27] shadow-2xs backdrop-blur-sm">
         Orbit: Left drag · Pan: Right drag · Zoom: Scroll
       </div>
     </main>

@@ -6,13 +6,13 @@ import { Viewport3D } from '../../scene/Viewport3D';
 import { useGlobalShortcuts } from './useGlobalShortcuts';
 
 /**
- * Full-viewport (100vh) application shell with 5 distinct workspace regions.
+ * Full-viewport (100vh) application shell with 5 distinct Nordic Matte workspace regions.
  */
 export function AppShell() {
   useGlobalShortcuts();
 
   return (
-    <div className="h-screen w-screen overflow-hidden flex flex-col bg-slate-950 text-slate-100 select-none">
+    <div className="h-screen w-screen overflow-hidden flex flex-col bg-[#D6D2C9] text-[#1E1C18] select-none">
       <TopBar />
 
       <div className="flex-1 min-h-0 flex overflow-hidden">

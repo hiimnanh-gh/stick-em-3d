@@ -68,7 +68,7 @@ export function SnapGhostPreview() {
   }
 
   const { transform, isValidPlacement } = dragPreview.result;
-  const accentColor = isValidPlacement ? '#34d399' : '#f87171';
+  const accentColor = isValidPlacement ? '#1F7A5A' : '#C53030';
 
   return (
     <group>

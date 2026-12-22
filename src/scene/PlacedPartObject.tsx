@@ -102,7 +102,7 @@ export function PlacedPartObject({
   });
 
   const showOutline = selected || dragVisual.isFreeOverlap;
-  const outlineColor = dragVisual.isFreeOverlap ? '#ef4444' : '#38bdf8';
+  const outlineColor = dragVisual.isFreeOverlap ? '#C53030' : '#1D5FA7';
 
   return (
     <group

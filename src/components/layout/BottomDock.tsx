@@ -1,8 +1,9 @@
 import { ANGLE_STEP_OPTIONS, SNAP_RADIUS_OPTIONS, useAssemblyStore } from '../../store';
 
 /**
- * BottomDock: status bar with drag axis selector (XZ/Y), Snap toggle + radius (15mm/25mm),
- * Snap Points toggle, rotation step selector, live hints, status toast, and part/joint counters.
+ * BottomDock: Nordic Matte status & control bar with drag axis segmented control (XZ/Y),
+ * Snap toggle + magnetic snap range (Tầm hút: 15mm/25mm), Snap Points toggle,
+ * rotation step selector, status toast, and live part/joint counters.
  */
 export function BottomDock() {
   const {
@@ -27,38 +28,38 @@ export function BottomDock() {
       {statusMessage && (
         <div
           role="status"
-          className="fixed bottom-12 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 rounded-md border border-amber-500/50 bg-slate-900/95 px-3 py-1.5 text-xs text-amber-200 shadow-lg backdrop-blur-sm"
+          className="fixed bottom-13 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 rounded-lg border border-[#CCA96A] bg-[#EFE2C4] px-3.5 py-2 text-xs font-medium text-[#7F490E] shadow-md"
         >
-          <span className="h-2 w-2 rounded-full bg-amber-400 shrink-0" />
+          <span className="h-2 w-2 rounded-full bg-[#C85A28] shrink-0" />
           <span>{statusMessage}</span>
           <button
             type="button"
             onClick={() => setStatusMessage(null)}
             aria-label="Đóng thông báo"
-            className="rounded px-1 text-slate-400 hover:bg-slate-800 hover:text-slate-100 cursor-pointer"
+            className="inline-flex h-5 w-5 items-center justify-center rounded text-[#7F490E] transition-colors hover:bg-[#CCA96A]/45 hover:text-[#1E1C18] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7F490E] cursor-pointer"
           >
             ✕
           </button>
         </div>
       )}
 
-      <footer className="h-10 shrink-0 border-t border-slate-800 bg-slate-900/95 px-4 flex items-center justify-between gap-3 text-xs text-slate-400">
+      <footer className="h-11 shrink-0 border-t border-[#BCB6AA] bg-[#E6E2D9] px-3 flex items-center justify-between gap-2 text-xs text-[#4A453D] z-10">
         <div className="flex items-center gap-2 min-w-0">
-          {/* Drag Axis Mode: XZ | Y */}
+          {/* Drag Axis Mode Segmented Control: XZ | Y */}
           <div
             className="flex items-center gap-1.5 shrink-0"
             title="Chuyển trục kéo XZ / Y (Phím V hoặc giữ Shift khi kéo)"
           >
-            <span className="text-[11px] text-slate-500">Kéo:</span>
-            <div className="inline-flex rounded border border-slate-700/90 bg-slate-950/60 p-0.5">
+            <span className="text-[11px] font-medium text-[#4A453D]">Kéo:</span>
+            <div className="inline-flex rounded-md bg-[#C8C3B8] p-0.5">
               <button
                 type="button"
                 onClick={() => setDragAxisMode('xz')}
                 title="Kéo ngang mặt phẳng XZ (Phím V để đảo · giữ Shift để nâng/hạ Y)"
-                className={`px-1.5 py-0.5 rounded text-[10px] font-mono transition-colors cursor-pointer ${
+                className={`h-7 px-2 rounded text-[11px] font-mono transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C85A28] cursor-pointer ${
                   dragAxisMode === 'xz'
-                    ? 'bg-indigo-500/30 text-indigo-200 font-semibold'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#E6E2D9] text-[#943B14] font-semibold border border-[#A39C8E] shadow-2xs'
+                    : 'text-[#4A453D] hover:text-[#1E1C18] border border-transparent'
                 }`}
               >
                 XZ
@@ -67,10 +68,10 @@ export function BottomDock() {
                 type="button"
                 onClick={() => setDragAxisMode('y')}
                 title="Kéo dọc trục Y (Phím V để đảo · giữ Shift để kéo XZ)"
-                className={`px-1.5 py-0.5 rounded text-[10px] font-mono transition-colors cursor-pointer ${
+                className={`h-7 px-2 rounded text-[11px] font-mono transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F7A5A] cursor-pointer ${
                   dragAxisMode === 'y'
-                    ? 'bg-emerald-500/30 text-emerald-200 font-semibold ring-1 ring-emerald-400/50'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#1F7A5A] text-[#F5F2EC] font-semibold border border-[#1F7A5A] shadow-2xs'
+                    : 'text-[#4A453D] hover:text-[#1E1C18] border border-transparent'
                 }`}
               >
                 Y
@@ -78,34 +79,34 @@ export function BottomDock() {
             </div>
           </div>
 
-          <span className="text-slate-700">|</span>
+          <span className="h-5 w-px bg-[#BCB6AA] shrink-0" />
 
-          {/* Snap ON/OFF + Snap Radius 15mm | 25mm */}
+          {/* Snap ON/OFF + Snap Range 15mm | 25mm */}
           <button
             type="button"
             onClick={toggleSnapEnabled}
-            className={`inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-[11px] font-medium border transition-colors cursor-pointer shrink-0 ${
+            className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md text-[11px] font-semibold border transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F7A5A] cursor-pointer shrink-0 ${
               snapEnabled
-                ? 'bg-emerald-500/20 text-emerald-200 border-emerald-400/50 hover:bg-emerald-500/30'
-                : 'bg-slate-800/80 text-slate-400 border-slate-700 hover:text-slate-200'
+                ? 'bg-[#1F7A5A] text-[#F5F2EC] border-[#1F7A5A] hover:bg-[#186349] shadow-2xs'
+                : 'bg-[#E6E2D9] text-[#4A453D] border-[#A39C8E] hover:bg-[#DDD8CE] hover:border-[#8C8579] hover:text-[#1E1C18] shadow-2xs'
             }`}
           >
             <span
               className={`h-1.5 w-1.5 rounded-full ${
-                snapEnabled ? 'bg-emerald-400' : 'bg-slate-500'
+                snapEnabled ? 'bg-[#9DC7B3]' : 'bg-[#666056]'
               }`}
             />
             Snap: {snapEnabled ? 'ON' : 'OFF'}
           </button>
 
           <div
-            className={`flex items-center gap-1 shrink-0 transition-opacity ${
+            className={`flex items-center gap-1.5 shrink-0 transition-opacity ${
               snapEnabled ? 'opacity-100' : 'opacity-50'
             }`}
-            title="Bán kính hút nam châm Snap (mm)"
+            title="Bán kính bắt dính nam châm Snap (mm)"
           >
-            <span className="text-[11px] text-slate-500">R:</span>
-            <div className="inline-flex rounded border border-slate-700/90 bg-slate-950/60 p-0.5">
+            <span className="text-[11px] font-medium text-[#4A453D]">Tầm hút:</span>
+            <div className="inline-flex rounded-md bg-[#C8C3B8] p-0.5">
               {SNAP_RADIUS_OPTIONS.map((radius) => {
                 const active = snapRadiusMm === radius;
                 return (
@@ -113,10 +114,10 @@ export function BottomDock() {
                     key={radius}
                     type="button"
                     onClick={() => setSnapRadiusMm(radius)}
-                    className={`px-1.5 py-0.5 rounded text-[10px] font-mono transition-colors cursor-pointer ${
+                    className={`h-7 px-2 rounded text-[11px] font-mono transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1F7A5A] cursor-pointer ${
                       active
-                        ? 'bg-emerald-500/25 text-emerald-200 font-semibold'
-                        : 'text-slate-400 hover:text-slate-200'
+                        ? 'bg-[#E6E2D9] text-[#15573F] font-semibold border border-[#A39C8E] shadow-2xs'
+                        : 'text-[#4A453D] hover:text-[#1E1C18] border border-transparent'
                     }`}
                   >
                     {radius}mm
@@ -126,49 +127,49 @@ export function BottomDock() {
             </div>
           </div>
 
-          <span className="text-slate-700">|</span>
+          <span className="h-5 w-px bg-[#BCB6AA] shrink-0" />
 
           {/* Snap Points visibility */}
           <button
             type="button"
             onClick={toggleSnapPoints}
-            className={`inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-[11px] font-medium border transition-colors cursor-pointer shrink-0 ${
+            className={`inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md text-[11px] font-semibold border transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D5FA7] cursor-pointer shrink-0 ${
               showSnapPoints
-                ? 'bg-indigo-500/20 text-indigo-200 border-indigo-400/50 hover:bg-indigo-500/30'
-                : 'bg-slate-800/80 text-slate-400 border-slate-700 hover:text-slate-200'
+                ? 'bg-[#1D5FA7] text-[#F5F2EC] border-[#1D5FA7] hover:bg-[#174E8A] shadow-2xs'
+                : 'bg-[#E6E2D9] text-[#4A453D] border-[#A39C8E] hover:bg-[#DDD8CE] hover:border-[#8C8579] hover:text-[#1E1C18] shadow-2xs'
             }`}
           >
             <span
               className={`h-1.5 w-1.5 rounded-full ${
-                showSnapPoints ? 'bg-indigo-400' : 'bg-slate-500'
+                showSnapPoints ? 'bg-[#A0BEDD]' : 'bg-[#666056]'
               }`}
             />
             Snap Points: {showSnapPoints ? 'ON' : 'OFF'}
           </button>
 
           {showSnapPoints && (
-            <div className="hidden 2xl:flex items-center gap-2 text-[10px] text-slate-500 shrink-0">
+            <div className="hidden 2xl:flex items-center gap-2 text-[10px] font-medium text-[#4A453D] shrink-0">
               <span className="inline-flex items-center gap-1">
-                <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                <span className="h-2 w-2 rounded-full bg-[#C46A1A]" />
                 male
               </span>
               <span className="inline-flex items-center gap-1">
-                <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />
+                <span className="h-2 w-2 rounded-full bg-[#1D5FA7]" />
                 female
               </span>
               <span className="inline-flex items-center gap-1">
-                <span className="h-1.5 w-1.5 rounded-full bg-purple-500" />
+                <span className="h-2 w-2 rounded-full bg-[#7E3AF2]" />
                 universal
               </span>
             </div>
           )}
 
-          <span className="text-slate-700">|</span>
+          <span className="h-5 w-px bg-[#BCB6AA] shrink-0" />
 
-          {/* Rotation step */}
+          {/* Rotation step Segmented Control */}
           <div className="flex items-center gap-1.5 shrink-0">
-            <span className="text-[11px] text-slate-500">Bước xoay:</span>
-            <div className="inline-flex rounded border border-slate-700/90 bg-slate-950/60 p-0.5">
+            <span className="text-[11px] font-medium text-[#4A453D]">Bước xoay:</span>
+            <div className="inline-flex rounded-md bg-[#C8C3B8] p-0.5">
               {ANGLE_STEP_OPTIONS.map((step) => {
                 const active = angleStepDeg === step;
                 return (
@@ -176,10 +177,10 @@ export function BottomDock() {
                     key={step}
                     type="button"
                     onClick={() => setAngleStepDeg(step)}
-                    className={`px-1.5 py-0.5 rounded text-[10px] font-mono transition-colors cursor-pointer ${
+                    className={`h-7 px-2 rounded text-[11px] font-mono transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C85A28] cursor-pointer ${
                       active
-                        ? 'bg-indigo-500/30 text-indigo-200 font-semibold'
-                        : 'text-slate-400 hover:text-slate-200'
+                        ? 'bg-[#E6E2D9] text-[#943B14] font-semibold border border-[#A39C8E] shadow-2xs'
+                        : 'text-[#4A453D] hover:text-[#1E1C18] border border-transparent'
                     }`}
                   >
                     {step}°
@@ -190,13 +191,17 @@ export function BottomDock() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 text-[11px] text-slate-500 shrink-0">
-          <span className="hidden xl:inline text-slate-400">
+        <div className="flex items-center gap-2 text-[11px] text-[#666056] shrink-0">
+          <span className="hidden xl:inline text-[#4A453D]">
             V: Đổi XZ/Y · R/Shift+R: Roll · Tab: Góc trống
           </span>
-          <span className="hidden xl:inline text-slate-700">|</span>
-          <span className="text-slate-300 font-medium">Parts: {parts.length}</span>
-          <span className="text-slate-300 font-medium">Joints: {joints.length}</span>
+          <span className="hidden xl:inline h-4 w-px bg-[#BCB6AA]" />
+          <span className="rounded-md border border-[#BCB6AA] bg-[#C8C3B8] px-2 py-0.5 font-medium text-[#1E1C18]">
+            Parts: <span className="font-mono font-semibold">{parts.length}</span>
+          </span>
+          <span className="rounded-md border border-[#BCB6AA] bg-[#C8C3B8] px-2 py-0.5 font-medium text-[#1E1C18]">
+            Joints: <span className="font-mono font-semibold">{joints.length}</span>
+          </span>
         </div>
       </footer>
     </>

@@ -4,7 +4,8 @@ import { useAssemblyStore } from '../../store';
 const DEFAULT_EXPORT_FILENAME = 'stickem-assembly.json';
 
 /**
- * Application header bar with branding, Undo/Redo controls, and JSON save/load actions.
+ * Application header bar in Nordic Matte style with Undo/Redo controls
+ * and JSON save/load actions.
  */
 export function TopBar() {
   const { canUndo, canRedo, undo, redo, exportAssemblyJson, importAssemblyJson } =
@@ -53,59 +54,121 @@ export function TopBar() {
     }
   };
 
+  const secondaryBtnClass =
+    'inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md border border-[#A39C8E] bg-[#E6E2D9] text-xs font-medium text-[#1E1C18] shadow-2xs transition-all hover:bg-[#DDD8CE] hover:border-[#8C8579] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C85A28] disabled:opacity-45 disabled:cursor-not-allowed disabled:hover:bg-[#E6E2D9] disabled:hover:border-[#A39C8E] disabled:active:scale-100 cursor-pointer';
+
   return (
     <>
-      <header className="h-12 shrink-0 border-b border-slate-800 bg-slate-900/95 px-4 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="h-7 w-7 rounded-md bg-indigo-500/20 border border-indigo-400/40 flex items-center justify-center text-xs font-bold text-indigo-300">
+      <header className="h-12 shrink-0 border-b border-[#BCB6AA] bg-[#E6E2D9] px-4 flex items-center justify-between gap-4 shadow-2xs z-10">
+        <div className="flex items-center gap-2.5">
+          <div className="h-7 w-7 rounded-md bg-[#C85A28] flex items-center justify-center text-xs font-bold text-[#F5F2EC] shadow-2xs">
             S3D
           </div>
-          <span className="text-sm font-semibold tracking-tight text-slate-100">
+          <span className="text-sm font-semibold tracking-tight text-[#1E1C18]">
             Stick&apos;Em 3D
+          </span>
+          <span className="hidden sm:inline-flex items-center rounded border border-[#BCB6AA] bg-[#C8C3B8] px-1.5 py-0.5 text-[10px] font-mono font-medium text-[#4A453D]">
+            SERK01 Studio
           </span>
         </div>
 
-        <div className="flex items-center gap-2 text-xs">
+        <div className="flex items-center gap-2">
           {/* Undo / Redo */}
-          <div className="inline-flex items-center rounded-md border border-slate-700/90 bg-slate-950/60 p-0.5">
+          <div className="inline-flex items-center gap-1.5">
             <button
               type="button"
               onClick={undo}
               disabled={!canUndo}
-              title="Undo (Ctrl+Z)"
-              className="px-2.5 py-1 rounded text-[11px] font-medium text-slate-200 transition-colors hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent cursor-pointer"
+              title="Hoàn tác (Ctrl+Z)"
+              className={secondaryBtnClass}
             >
-              Undo
+              <svg
+                className="h-3.5 w-3.5 shrink-0 text-[#4A453D]"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M9 14 4 9l5-5" />
+                <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+              </svg>
+              <span>Hoàn tác</span>
             </button>
-            <span className="h-3.5 w-px bg-slate-800" />
+
             <button
               type="button"
               onClick={redo}
               disabled={!canRedo}
-              title="Redo (Ctrl+Y / Ctrl+Shift+Z)"
-              className="px-2.5 py-1 rounded text-[11px] font-medium text-slate-200 transition-colors hover:bg-slate-800 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent cursor-pointer"
+              title="Làm lại (Ctrl+Y / Ctrl+Shift+Z)"
+              className={secondaryBtnClass}
             >
-              Redo
+              <svg
+                className="h-3.5 w-3.5 shrink-0 text-[#4A453D]"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m15 14 5-5-5-5" />
+                <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />
+              </svg>
+              <span>Làm lại</span>
             </button>
           </div>
 
-          <span className="h-4 w-px bg-slate-800" />
+          <span className="h-5 w-px bg-[#BCB6AA] mx-0.5" />
 
-          {/* Save / Open JSON */}
+          {/* Open / Save JSON */}
           <button
             type="button"
-            onClick={handleSaveJson}
-            className="px-2.5 py-1 rounded-md border border-slate-700/90 bg-slate-800/80 text-[11px] font-medium text-slate-200 transition-colors hover:border-indigo-500/60 hover:bg-slate-800 hover:text-indigo-200 cursor-pointer"
+            onClick={handleOpenJsonClick}
+            title="Mở bản lắp ráp từ tệp JSON"
+            className={secondaryBtnClass}
           >
-            Lưu JSON
+            <svg
+              className="h-3.5 w-3.5 shrink-0 text-[#4A453D]"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 15v4c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" x2="12" y1="3" y2="15" />
+            </svg>
+            <span>Mở JSON</span>
           </button>
 
           <button
             type="button"
-            onClick={handleOpenJsonClick}
-            className="px-2.5 py-1 rounded-md border border-slate-700/90 bg-slate-800/80 text-[11px] font-medium text-slate-200 transition-colors hover:border-indigo-500/60 hover:bg-slate-800 hover:text-indigo-200 cursor-pointer"
+            onClick={handleSaveJson}
+            title="Xuất bản lắp ráp ra tệp JSON"
+            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md border border-[#C85A28] bg-[#C85A28] text-xs font-medium text-[#F5F2EC] shadow-2xs transition-all hover:bg-[#AE4B1E] hover:border-[#AE4B1E] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C85A28] focus-visible:ring-offset-1 focus-visible:ring-offset-[#E6E2D9] cursor-pointer"
           >
-            Mở JSON
+            <svg
+              className="h-3.5 w-3.5 shrink-0"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" x2="12" y1="15" y2="3" />
+            </svg>
+            <span>Lưu JSON</span>
           </button>
 
           <input
@@ -121,14 +184,15 @@ export function TopBar() {
       {importErrors.length > 0 && (
         <div
           role="alert"
-          className="fixed top-14 right-4 z-50 max-w-md rounded-md border border-rose-500/50 bg-slate-900/95 p-3 shadow-xl backdrop-blur-sm"
+          className="fixed top-14 right-4 z-50 max-w-md rounded-lg border border-[#D29894] bg-[#E6E2D9] p-3.5 shadow-lg"
         >
           <div className="flex items-start justify-between gap-3">
             <div className="space-y-1">
-              <div className="text-xs font-semibold text-rose-300">
+              <div className="flex items-center gap-1.5 text-xs font-semibold text-[#9E221F]">
+                <span className="h-2 w-2 rounded-full bg-[#B92B27] shrink-0" />
                 Không thể nạp tệp JSON (giữ nguyên mô hình hiện tại)
               </div>
-              <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-slate-300">
+              <ul className="list-disc pl-4 space-y-0.5 text-[11px] text-[#4A453D]">
                 {importErrors.map((err, idx) => (
                   <li key={`${idx}-${err}`} className="break-words">
                     {err}
@@ -140,7 +204,7 @@ export function TopBar() {
               type="button"
               onClick={() => setImportErrors([])}
               aria-label="Đóng thông báo lỗi"
-              className="rounded px-1.5 py-0.5 text-xs text-slate-400 hover:bg-slate-800 hover:text-slate-100 cursor-pointer shrink-0"
+              className="inline-flex h-6 w-6 items-center justify-center rounded-md text-xs text-[#4A453D] transition-colors hover:bg-[#EED6D4] hover:text-[#9E221F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B92B27] cursor-pointer shrink-0"
             >
               ✕
             </button>

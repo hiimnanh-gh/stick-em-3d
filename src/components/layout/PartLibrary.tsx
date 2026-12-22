@@ -21,11 +21,11 @@ const CATEGORY_LABELS: Record<PartCategory, string> = {
 };
 
 const CATEGORY_ACCENT: Record<PartCategory, string> = {
-  stick: 'bg-amber-400',
-  connector: 'bg-orange-500',
-  actuator: 'bg-blue-500',
-  sensor: 'bg-sky-400',
-  controller: 'bg-emerald-500',
+  stick: 'bg-[#C85A28]',
+  connector: 'bg-[#666056]',
+  actuator: 'bg-[#B92B27]',
+  sensor: 'bg-[#1D5FA7]',
+  controller: 'bg-[#1F7A5A]',
 };
 
 function formatDim(value: number): string {
@@ -38,8 +38,8 @@ function isProvisionalPart(part: PartDefinition): boolean {
 }
 
 /**
- * PartLibrary: left sidebar listing SERK01 catalog parts with kit filter tabs,
- * live search, category grouping, and provisional calibration badges.
+ * PartLibrary: left Nordic Matte sidebar listing SERK01 catalog parts with
+ * segmented kit tabs, live search, category grouping, and warm terracotta add pills.
  */
 export function PartLibrary() {
   const { addPart } = useAssemblyStore();
@@ -93,20 +93,20 @@ export function PartLibrary() {
   ];
 
   return (
-    <aside className="w-64 shrink-0 border-r border-slate-800 bg-slate-900/60 flex flex-col overflow-hidden">
+    <aside className="w-68 shrink-0 border-r border-[#BCB6AA] bg-[#D6D2C9] flex flex-col overflow-hidden">
       {/* Header */}
-      <div className="h-10 px-3 border-b border-slate-800 flex items-center justify-between shrink-0">
-        <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-          PartLibrary
+      <div className="h-10 px-3 border-b border-[#BCB6AA] bg-[#E6E2D9] flex items-center justify-between shrink-0">
+        <span className="text-xs font-semibold uppercase tracking-wider text-[#1E1C18]">
+          Thư viện linh kiện
         </span>
-        <span className="text-[11px] text-slate-500">
+        <span className="rounded-md border border-[#BCB6AA] bg-[#C8C3B8] px-1.5 py-0.5 text-[10px] font-mono font-medium text-[#4A453D]">
           {filteredParts.length}/{activeCatalog.length}
         </span>
       </div>
 
-      {/* Kit Filter Tabs & Search */}
-      <div className="p-2.5 border-b border-slate-800/90 space-y-2 shrink-0 bg-slate-900/40">
-        <div className="grid grid-cols-3 gap-1 rounded-md border border-slate-800 bg-slate-950/70 p-0.5">
+      {/* Kit Filter Segmented Control & Search */}
+      <div className="p-2.5 border-b border-[#BCB6AA] space-y-2 shrink-0 bg-[#D6D2C9]">
+        <div className="grid grid-cols-3 gap-1 rounded-lg bg-[#C8C3B8] p-0.5">
           {tabs.map((tab) => {
             const active = kitFilter === tab.id;
             return (
@@ -115,45 +115,64 @@ export function PartLibrary() {
                 type="button"
                 title={tab.title}
                 onClick={() => setKitFilter(tab.id)}
-                className={`rounded px-1.5 py-1 text-[11px] font-medium transition-colors cursor-pointer flex items-center justify-center gap-1 ${
+                className={`h-7 rounded-md px-1.5 text-[11px] font-medium transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C85A28] cursor-pointer flex items-center justify-center gap-1 ${
                   active
-                    ? 'bg-indigo-500/25 text-indigo-200 border border-indigo-400/40'
-                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                    ? 'bg-[#E6E2D9] text-[#943B14] font-semibold border border-[#A39C8E] shadow-2xs'
+                    : 'text-[#4A453D] hover:text-[#1E1C18] border border-transparent'
                 }`}
               >
                 <span>{tab.label}</span>
-                <span className="text-[10px] font-mono opacity-75">{tab.count}</span>
+                <span
+                  className={`text-[10px] font-mono ${
+                    active ? 'text-[#C85A28]' : 'text-[#666056]'
+                  }`}
+                >
+                  {tab.count}
+                </span>
               </button>
             );
           })}
         </div>
 
         <div className="relative flex items-center">
+          <svg
+            className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[#666056]"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
           <input
             type="text"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
             placeholder="Tìm tên, id, category..."
-            aria-label="Tìm linh kiện trong PartLibrary"
-            className="w-full rounded-md border border-slate-800 bg-slate-950/70 px-2.5 py-1.5 pr-7 text-xs text-slate-200 placeholder:text-slate-500 outline-none focus:border-indigo-500/70 select-text"
+            aria-label="Tìm linh kiện trong thư viện"
+            className="h-8 w-full rounded-md border border-[#A39C8E] bg-[#E6E2D9] pl-8 pr-7 text-xs text-[#1E1C18] placeholder:text-[#666056] shadow-2xs outline-none transition-colors focus:border-[#C85A28] focus:ring-2 focus:ring-[#C85A28]/25 select-text"
           />
           {searchQuery.length > 0 && (
             <button
               type="button"
               onClick={() => setSearchQuery('')}
               aria-label="Xóa từ khóa tìm kiếm"
-              className="absolute right-1.5 rounded px-1 py-0.5 text-[11px] text-slate-400 hover:bg-slate-800 hover:text-slate-100 cursor-pointer"
+              className="absolute right-1 inline-flex h-6 w-6 items-center justify-center rounded text-xs text-[#4A453D] transition-colors hover:bg-[#C8C3B8] hover:text-[#1E1C18] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C85A28] cursor-pointer"
             >
-              ✕
+              ×
             </button>
           )}
         </div>
       </div>
 
       {/* Scrollable Part List */}
-      <div className="flex-1 min-h-0 p-3 space-y-4 overflow-y-auto">
+      <div className="flex-1 min-h-0 p-2.5 space-y-4 overflow-y-auto cad-scroll">
         {groupedCatalog.length === 0 ? (
-          <div className="rounded-md border border-dashed border-slate-700/80 bg-slate-950/50 p-3 text-center text-xs text-slate-400">
+          <div className="rounded-lg border border-dashed border-[#A39C8E] bg-[#E6E2D9] p-4 text-center text-xs text-[#4A453D]">
             Không tìm thấy linh kiện phù hợp.
           </div>
         ) : (
@@ -162,11 +181,11 @@ export function PartLibrary() {
               <div className="flex items-center justify-between px-1">
                 <div className="flex items-center gap-2">
                   <span className={`h-2 w-2 rounded-full ${CATEGORY_ACCENT[category]}`} />
-                  <h2 className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  <h2 className="text-[11px] font-semibold uppercase tracking-wider text-[#4A453D]">
                     {CATEGORY_LABELS[category]}
                   </h2>
                 </div>
-                <span className="text-[10px] font-mono text-slate-600">{parts.length}</span>
+                <span className="text-[10px] font-mono text-[#666056]">{parts.length}</span>
               </div>
 
               <div className="space-y-1.5">
@@ -177,18 +196,18 @@ export function PartLibrary() {
                       key={part.id}
                       type="button"
                       onClick={() => addPart(part.id)}
-                      className="w-full text-left rounded-md border border-slate-800 bg-slate-900/80 px-2.5 py-2 transition-colors hover:border-indigo-500/60 hover:bg-slate-800/80 active:bg-slate-800 cursor-pointer"
+                      className="group w-full text-left rounded-lg border border-[#BCB6AA] bg-[#E6E2D9] p-2.5 shadow-2xs transition-all hover:border-[#C85A28] hover:bg-[#DDD8CE] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C85A28] cursor-pointer"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-medium text-slate-100 truncate">
+                        <span className="text-xs font-semibold text-[#1E1C18] truncate">
                           {part.name}
                         </span>
-                        <span className="text-[10px] font-medium text-indigo-300 shrink-0">
-                          + Add
+                        <span className="inline-flex items-center rounded-full border border-[#D4A58C] bg-[#EFE0D6] px-2 py-0.5 text-[10px] font-semibold text-[#943B14] transition-colors group-hover:border-[#C85A28] group-hover:bg-[#C85A28] group-hover:text-[#F5F2EC] shrink-0">
+                          + Thêm
                         </span>
                       </div>
-                      <div className="mt-1 flex items-center justify-between gap-1.5 text-[11px] text-slate-500">
-                        <span className="font-mono text-[10px] truncate">
+                      <div className="mt-1.5 flex items-center justify-between gap-1.5 text-[10px]">
+                        <span className="font-mono text-[#4A453D] truncate">
                           {formatDim(part.dimensions.x)} × {formatDim(part.dimensions.y)} ×{' '}
                           {formatDim(part.dimensions.z)} mm
                         </span>
@@ -196,12 +215,12 @@ export function PartLibrary() {
                           {provisional && (
                             <span
                               title="Kích thước dựng tạm — chưa đo thước kẹp"
-                              className="rounded border border-amber-500/35 bg-amber-500/10 px-1 py-px text-[9px] font-mono text-amber-300"
+                              className="rounded border border-[#CCA96A] bg-[#EFE2C4] px-1 py-px text-[9px] font-mono font-medium text-[#7F490E]"
                             >
                               ~mm
                             </span>
                           )}
-                          <span className="text-[10px]">{part.snapPoints.length} snaps</span>
+                          <span className="text-[#666056]">{part.snapPoints.length} snaps</span>
                         </div>
                       </div>
                     </button>
@@ -214,7 +233,7 @@ export function PartLibrary() {
       </div>
 
       {/* Scope Footnote */}
-      <div className="shrink-0 border-t border-slate-800/90 bg-slate-950/60 px-3 py-2 text-[10px] leading-snug text-slate-500">
+      <div className="shrink-0 border-t border-[#BCB6AA] bg-[#E6E2D9] px-3 py-2 text-[10px] leading-snug text-[#666056]">
         Chưa kích hoạt: SERK01-SK (Cảm biến) · Dây mềm &amp; dây thun ở Sprint sau.
       </div>
     </aside>

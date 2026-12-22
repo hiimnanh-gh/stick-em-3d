@@ -12,8 +12,8 @@ export interface PartMaterialProps {
 }
 
 /**
- * Shared material builder ensuring consistent selection highlight and
- * translucent ghostMode rendering ('valid' | 'invalid' | 'dimmed') across all 22 SERK01 parts.
+ * Shared material builder ensuring crisp selection highlight and high-contrast
+ * translucent ghostMode rendering ('valid' | 'invalid' | 'dimmed') on the #DCE1E6 studio backdrop.
  */
 export function buildPartMaterial(
   baseColor: string,
@@ -24,33 +24,33 @@ export function buildPartMaterial(
 ): PartMaterialProps {
   if (ghostMode === 'valid') {
     return {
-      color: '#10b981',
-      emissive: '#34d399',
-      emissiveIntensity: 0.45,
-      roughness: 0.35,
-      metalness: 0.1,
+      color: '#1F7A5A',
+      emissive: '#2A926D',
+      emissiveIntensity: 0.22,
+      roughness: 0.38,
+      metalness: 0.08,
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.58,
       depthWrite: false,
     };
   }
   if (ghostMode === 'invalid') {
     return {
-      color: '#ef4444',
-      emissive: '#f87171',
-      emissiveIntensity: 0.45,
-      roughness: 0.35,
-      metalness: 0.1,
+      color: '#C53030',
+      emissive: '#E04848',
+      emissiveIntensity: 0.22,
+      roughness: 0.38,
+      metalness: 0.08,
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.58,
       depthWrite: false,
     };
   }
   if (ghostMode === 'dimmed') {
     return {
       color: baseColor,
-      emissive: selected ? '#38bdf8' : '#000000',
-      emissiveIntensity: selected ? 0.15 : 0,
+      emissive: selected ? '#1D5FA7' : '#000000',
+      emissiveIntensity: selected ? 0.12 : 0,
       roughness,
       metalness,
       transparent: true,
@@ -60,8 +60,8 @@ export function buildPartMaterial(
   }
   return {
     color: baseColor,
-    emissive: selected ? '#38bdf8' : '#000000',
-    emissiveIntensity: selected ? 0.22 : 0,
+    emissive: selected ? '#1D5FA7' : '#000000',
+    emissiveIntensity: selected ? 0.16 : 0,
     roughness,
     metalness,
     transparent: false,
