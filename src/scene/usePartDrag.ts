@@ -25,7 +25,8 @@ import {
   type DragMode,
 } from './dragPlane';
 
-const TOUCH_DRAG_THRESHOLD_PX = 8;
+const TOUCH_SELECTED_DRAG_THRESHOLD_PX = 6;
+const TOUCH_TAP_SELECT_MAX_MOVE_PX = 10;
 const INVALID_SNAP_WARNING =
   'Không thể snap: vị trí bị va chạm — nhấn R/Tab hoặc nút Xoay khớp để tìm góc trống';
 const NO_VALID_ROLL_WARNING = 'Không tìm thấy góc roll trống cho khớp snap này';
@@ -69,6 +70,7 @@ interface UsePartDragParams {
   part: PlacedPart;
   parts: readonly PlacedPart[];
   joints: readonly JointConnection[];
+  selected: boolean;
   snapEnabled: boolean;
   snapRadiusMm: SnapRadiusMm;
   dragAxisMode: DragAxisMode;
@@ -111,6 +113,7 @@ export function usePartDrag({
   part,
   parts,
   joints,
+  selected,
   snapEnabled,
   snapRadiusMm,
   dragAxisMode,
@@ -138,11 +141,13 @@ export function usePartDrag({
   const raycasterRef = useRef(new THREE.Raycaster());
   const hitTargetRef = useRef(new THREE.Vector3());
   const cleanupListenersRef = useRef<(() => void) | null>(null);
+  const cleanupTapListenersRef = useRef<(() => void) | null>(null);
 
   const latestRef = useRef({
     part,
     parts,
     joints,
+    selected,
     snapEnabled,
     snapRadiusMm,
     dragAxisMode,
@@ -154,12 +159,13 @@ export function usePartDrag({
       part,
       parts,
       joints,
+      selected,
       snapEnabled,
       snapRadiusMm,
       dragAxisMode,
       angleStepDeg,
     };
-  }, [part, parts, joints, snapEnabled, snapRadiusMm, dragAxisMode, angleStepDeg]);
+  }, [part, parts, joints, selected, snapEnabled, snapRadiusMm, dragAxisMode, angleStepDeg]);
 
   const setControlsEnabled = useCallback(
     (enabled: boolean) => {
@@ -416,6 +422,10 @@ export function usePartDrag({
 
   useEffect(() => {
     return () => {
+      if (cleanupTapListenersRef.current) {
+        cleanupTapListenersRef.current();
+        cleanupTapListenersRef.current = null;
+      }
       if (sessionRef.current) {
         finishDrag('cancel');
       }
@@ -435,23 +445,95 @@ export function usePartDrag({
 
   const handlePointerDown = useCallback(
     (event: ThreeEvent<PointerEvent>) => {
-      // Only primary pointer / left mouse button may start a part drag.
+      // Only primary pointer / left mouse button may interact.
       if (event.button !== 0 || !event.nativeEvent.isPrimary) {
         return;
       }
 
-      event.stopPropagation();
-      onSelect(part.instanceId);
+      const isTouch = event.nativeEvent.pointerType === 'touch';
 
-      // Lock OrbitControls synchronously so it cannot start orbiting or Shift-panning before threshold.
+      // Touch UX: Tap-to-select, Drag-selected.
+      // Touching an unselected part leaves OrbitControls unlocked so 1-finger camera orbit
+      // works anywhere on screen; a clean short tap (< 10px, 1 finger) selects the part.
+      if (isTouch && !latestRef.current.selected) {
+        event.stopPropagation();
+
+        if (cleanupTapListenersRef.current) {
+          cleanupTapListenersRef.current();
+          cleanupTapListenersRef.current = null;
+        }
+
+        const tapPointerId = event.nativeEvent.pointerId;
+        const startX = event.nativeEvent.clientX;
+        const startY = event.nativeEvent.clientY;
+        let cancelled = false;
+
+        const cleanupTap = () => {
+          window.removeEventListener('pointerdown', onTapSecondFinger);
+          window.removeEventListener('pointermove', onTapMove);
+          window.removeEventListener('pointerup', onTapUp);
+          window.removeEventListener('pointercancel', onTapCancel);
+          window.removeEventListener('blur', onTapCancel);
+          cleanupTapListenersRef.current = null;
+        };
+
+        const onTapSecondFinger = (downEvent: PointerEvent) => {
+          if (downEvent.pointerId !== tapPointerId) {
+            cancelled = true;
+            cleanupTap();
+          }
+        };
+
+        const onTapMove = (moveEvent: PointerEvent) => {
+          if (moveEvent.pointerId !== tapPointerId) {
+            return;
+          }
+          if (
+            Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY) >=
+            TOUCH_TAP_SELECT_MAX_MOVE_PX
+          ) {
+            cancelled = true;
+            cleanupTap();
+          }
+        };
+
+        const onTapUp = (upEvent: PointerEvent) => {
+          if (upEvent.pointerId !== tapPointerId) {
+            return;
+          }
+          cleanupTap();
+          if (!cancelled) {
+            onSelect(part.instanceId);
+          }
+        };
+
+        const onTapCancel = () => {
+          cancelled = true;
+          cleanupTap();
+        };
+
+        window.addEventListener('pointerdown', onTapSecondFinger);
+        window.addEventListener('pointermove', onTapMove);
+        window.addEventListener('pointerup', onTapUp);
+        window.addEventListener('pointercancel', onTapCancel);
+        window.addEventListener('blur', onTapCancel);
+        cleanupTapListenersRef.current = cleanupTap;
+        return;
+      }
+
+      // Mouse/pen OR touching an ALREADY-SELECTED part -> lock OrbitControls & prepare drag.
+      event.stopPropagation();
+      if (!latestRef.current.selected) {
+        onSelect(part.instanceId);
+      }
+
       setControlsEnabled(false);
 
       const initialMode = resolveEffectiveDragAxis(
         latestRef.current.dragAxisMode,
         event.nativeEvent.shiftKey
       );
-      const thresholdPx =
-        event.nativeEvent.pointerType === 'touch' ? TOUCH_DRAG_THRESHOLD_PX : DRAG_THRESHOLD_PX;
+      const thresholdPx = isTouch ? TOUCH_SELECTED_DRAG_THRESHOLD_PX : DRAG_THRESHOLD_PX;
 
       const startPos: Vec3 = {
         x: part.position.x,

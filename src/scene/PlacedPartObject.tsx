@@ -90,6 +90,7 @@ export function PlacedPartObject({
     part,
     parts,
     joints,
+    selected,
     snapEnabled,
     snapRadiusMm,
     dragAxisMode,

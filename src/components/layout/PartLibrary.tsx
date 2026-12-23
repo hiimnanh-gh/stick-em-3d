@@ -45,9 +45,9 @@ function isProvisionalPart(part: PartDefinition): boolean {
 
 /**
  * PartLibrary: responsive Nordic Matte catalog panel:
- * - Desktop (>= 1024px): fixed left sidebar (`w-68`).
- * - iPad (768px - 1023px): overlay left Drawer (`w-72`).
- * - Phone (< 768px): Bottom Sheet (`max-h-[62dvh]`, rounded top corners).
+ * - Desktop (>= 1024px): fixed left sidebar (`w-68`) with full technical metadata cards.
+ * - iPad (768px - 1023px): floating rounded left Drawer (`w-72`, 12px inset) with compact 2-col grid.
+ * - Phone (< 768px): compact Bottom Sheet (`max-h-[55dvh]`) with tap-anywhere 2-col grid.
  */
 export function PartLibrary({ isOpen = false, onClose, onPartAdded }: PartLibraryProps) {
   const { addPart } = useAssemblyStore();
@@ -110,9 +110,9 @@ export function PartLibrary({ isOpen = false, onClose, onPartAdded }: PartLibrar
       className={`${
         isOpen ? 'flex' : 'hidden lg:flex'
       } flex-col overflow-hidden bg-[#D6D2C9] shrink-0
-        absolute inset-x-0 bottom-0 z-30 max-h-[62dvh] rounded-t-2xl border-t border-[#A39C8E] shadow-2xl
-        md:inset-y-0 md:left-0 md:right-auto md:bottom-0 md:w-72 md:max-h-none md:rounded-none md:border-t-0 md:border-r md:border-[#BCB6AA]
-        lg:static lg:z-auto lg:w-68 lg:shadow-none`}
+        absolute inset-x-0 bottom-0 z-30 max-h-[55dvh] rounded-t-2xl border-t border-[#A39C8E] shadow-2xl
+        md:inset-y-3 md:left-3 md:right-auto md:w-72 md:max-h-none md:rounded-2xl md:border md:border-[#A39C8E]
+        lg:static lg:inset-auto lg:z-auto lg:w-68 lg:rounded-none lg:border-0 lg:border-r lg:border-[#BCB6AA] lg:shadow-none`}
     >
       {/* Mobile Bottom Sheet drag handle */}
       <div className="md:hidden flex justify-center pt-2 pb-1 bg-[#E6E2D9] shrink-0">
@@ -120,7 +120,7 @@ export function PartLibrary({ isOpen = false, onClose, onPartAdded }: PartLibrar
       </div>
 
       {/* Header */}
-      <div className="h-10 px-3 border-b border-[#BCB6AA] bg-[#E6E2D9] flex items-center justify-between gap-2 shrink-0">
+      <div className="h-11 lg:h-10 px-3 border-b border-[#BCB6AA] bg-[#E6E2D9] flex items-center justify-between gap-2 shrink-0">
         <span className="text-xs font-semibold uppercase tracking-wider text-[#1E1C18]">
           Thư viện linh kiện
         </span>
@@ -133,7 +133,7 @@ export function PartLibrary({ isOpen = false, onClose, onPartAdded }: PartLibrar
               type="button"
               onClick={onClose}
               aria-label="Đóng thư viện linh kiện"
-              className="lg:hidden inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#A39C8E] bg-[#E6E2D9] text-xs font-semibold text-[#4A453D] hover:bg-[#DDD8CE] hover:text-[#1E1C18] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C85A28] cursor-pointer"
+              className="lg:hidden inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#A39C8E] bg-[#E6E2D9] text-sm font-semibold text-[#4A453D] hover:bg-[#DDD8CE] hover:text-[#1E1C18] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C85A28] cursor-pointer"
             >
               ✕
             </button>
@@ -206,8 +206,8 @@ export function PartLibrary({ isOpen = false, onClose, onPartAdded }: PartLibrar
         </div>
       </div>
 
-      {/* Scrollable Part List */}
-      <div className="flex-1 min-h-0 p-2.5 space-y-4 overflow-y-auto cad-scroll">
+      {/* Scrollable Part List: 2-col compact grid on < 1024px, 1-col detailed cards on Desktop */}
+      <div className="flex-1 min-h-0 p-2.5 space-y-3.5 lg:space-y-4 overflow-y-auto cad-scroll safe-bottom lg:pb-2.5">
         {groupedCatalog.length === 0 ? (
           <div className="rounded-lg border border-dashed border-[#A39C8E] bg-[#E6E2D9] p-4 text-center text-xs text-[#4A453D]">
             Không tìm thấy linh kiện phù hợp.
@@ -225,7 +225,7 @@ export function PartLibrary({ isOpen = false, onClose, onPartAdded }: PartLibrar
                 <span className="text-[10px] font-mono text-[#666056]">{parts.length}</span>
               </div>
 
-              <div className="space-y-1.5">
+              <div className="grid grid-cols-2 gap-1.5 lg:grid-cols-1">
                 {parts.map((part) => {
                   const provisional = isProvisionalPart(part);
                   return (
@@ -233,17 +233,24 @@ export function PartLibrary({ isOpen = false, onClose, onPartAdded }: PartLibrar
                       key={part.id}
                       type="button"
                       onClick={() => handleAddPart(part.id)}
-                      className="group w-full text-left rounded-lg border border-[#BCB6AA] bg-[#E6E2D9] p-2.5 shadow-2xs transition-all hover:border-[#C85A28] hover:bg-[#DDD8CE] active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C85A28] cursor-pointer"
+                      className="group w-full min-h-[44px] lg:min-h-0 text-left rounded-lg border border-[#BCB6AA] bg-[#E6E2D9] px-2.5 py-2 lg:p-2.5 shadow-2xs transition-all hover:border-[#C85A28] hover:bg-[#DDD8CE] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C85A28] cursor-pointer flex flex-col justify-center"
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-[#1E1C18] truncate">
-                          {part.name}
-                        </span>
-                        <span className="inline-flex items-center rounded-full border border-[#D4A58C] bg-[#EFE0D6] px-2.5 py-1 lg:px-2 lg:py-0.5 text-[10px] font-semibold text-[#943B14] transition-colors group-hover:border-[#C85A28] group-hover:bg-[#C85A28] group-hover:text-[#F5F2EC] shrink-0">
+                      <div className="flex items-center justify-between gap-2 w-full">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span
+                            className={`lg:hidden h-2 w-2 rounded-full shrink-0 ${CATEGORY_ACCENT[part.category]}`}
+                          />
+                          <span className="text-xs font-semibold text-[#1E1C18] leading-snug line-clamp-2 lg:truncate">
+                            {part.name}
+                          </span>
+                        </div>
+                        <span className="hidden lg:inline-flex items-center rounded-full border border-[#D4A58C] bg-[#EFE0D6] px-2 py-0.5 text-[10px] font-semibold text-[#943B14] transition-colors group-hover:border-[#C85A28] group-hover:bg-[#C85A28] group-hover:text-[#F5F2EC] shrink-0">
                           + Thêm
                         </span>
                       </div>
-                      <div className="mt-1.5 flex items-center justify-between gap-1.5 text-[10px]">
+
+                      {/* Detailed specs shown on Desktop only */}
+                      <div className="hidden lg:flex mt-1.5 items-center justify-between gap-1.5 text-[10px] w-full">
                         <span className="font-mono text-[#4A453D] truncate">
                           {formatDim(part.dimensions.x)} × {formatDim(part.dimensions.y)} ×{' '}
                           {formatDim(part.dimensions.z)} mm
@@ -269,8 +276,8 @@ export function PartLibrary({ isOpen = false, onClose, onPartAdded }: PartLibrar
         )}
       </div>
 
-      {/* Scope Footnote */}
-      <div className="shrink-0 border-t border-[#BCB6AA] bg-[#E6E2D9] px-3 py-2 text-[10px] leading-snug text-[#666056]">
+      {/* Scope Footnote (Desktop only to keep Mobile/iPad sheet ultra-clean) */}
+      <div className="hidden lg:block shrink-0 border-t border-[#BCB6AA] bg-[#E6E2D9] px-3 py-2 text-[10px] leading-snug text-[#666056]">
         Chưa kích hoạt: SERK01-SK (Cảm biến) · Dây mềm &amp; dây thun ở Sprint sau.
       </div>
     </aside>
